@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ScentDrift</title>
+<meta name="description" content="Mantrailing: Track der Versteckperson laden, Wetter holen, Geruchsausbreitung simulieren und ins Video einblenden.">
+<meta name="theme-color" content="#0b1720">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ScentDrift">
+<style>
+:root{color-scheme:dark;--bg:#0b1720;--p1:#0f212c;--p2:#17303c;--line:#2a4350;--ink:#f3f7f8;--mut:#a4b7c0;--raft:#ff8a3c;--voc:#fbe780;--dog:#22dcec;--amb:#ffb45f;--wind:#92e6d6;--bad:#ff9a8f}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Segoe UI",Roboto,system-ui,-apple-system,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.2;margin:0;font-weight:600}h1{font-size:26px}h2{font-size:20px}h3{font-size:16px}
+p{margin:0}.mut{color:var(--mut)}.sm{font-size:14px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{min-height:44px;border:1px solid var(--line);background:var(--p2);border-radius:8px;padding:8px 14px;cursor:pointer}
+button.pri{background:var(--dog);border-color:var(--dog);color:#04242a;font-weight:600}
+button.warn{color:var(--bad);background:transparent}
+button.on{border-color:var(--dog);box-shadow:inset 0 0 0 1px var(--dog)}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--dog);outline-offset:2px}
+input,select,textarea{width:100%;min-height:44px;background:#0a171e;border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+input[type=range]{padding:0;min-height:36px;accent-color:var(--dog);border:0;background:transparent}
+input[type=checkbox]{width:22px;min-height:22px;height:22px;accent-color:var(--dog);flex:none}
+label{display:block;font-size:14px;color:var(--mut)}label>input,label>select,label>textarea{margin-top:4px;color:var(--ink);font-size:16px}
+label.ck{display:flex;gap:10px;align-items:center;min-height:44px;color:var(--ink);font-size:16px}
+main{max-width:1100px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top)) 16px calc(92px + env(safe-area-inset-bottom))}
+nav{position:fixed;z-index:9;left:0;right:0;bottom:0;background:var(--p1);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;border:0;background:transparent;border-radius:0;min-height:60px;padding:6px 2px;font-size:14px;color:var(--mut);border-top:3px solid transparent}
+nav button[aria-current=page]{color:var(--ink);border-top-color:var(--dog)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.sp{justify-content:space-between}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.full{grid-column:1/-1}
+.stack{display:grid;gap:16px}
+.box{background:var(--p1);border:1px solid var(--line);border-radius:10px;padding:14px}
+.note{background:#fff6cf;color:#3a3108;border-radius:8px;padding:10px 12px;font-size:14px}
+.err{background:#5a1f1a;color:#fff;border-radius:8px;padding:10px 12px;font-size:14px}
+.trail{display:block;width:100%;text-align:left;background:var(--p1);padding:14px;border-radius:10px}
+.trail{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:pan-y}.trail.hold{border-color:var(--bad)}dialog{background:var(--p1);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:18px;width:min(440px,calc(100vw - 32px))}dialog::backdrop{background:rgba(4,10,14,.72)}
+.trail b{font-size:18px}.dots{letter-spacing:2px;color:var(--voc)}
+canvas{display:block;width:100%;background:#07141b;touch-action:none}
+#map{height:min(58vh,620px);border-radius:10px}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px}.key i{display:inline-block;width:20px;height:4px;border-radius:2px;margin-right:7px;vertical-align:middle}
+dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px;margin:0}dt{font-size:13px;color:var(--mut)}dd{margin:0;font-size:18px;font-weight:600;overflow-wrap:anywhere}
+.play{flex:none;width:112px;padding:8px 4px}
+#toast{position:fixed;left:16px;right:16px;bottom:calc(76px + env(safe-area-inset-bottom));margin:auto;max-width:520px;background:var(--ink);color:#0b1720;padding:12px 14px;border-radius:8px;z-index:20;display:none}
+details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
+.bar{height:10px;background:#0a171e;border-radius:5px;overflow:hidden}.bar i{display:block;height:100%;background:var(--dog)}
+.ticks{position:relative;height:10px}.ticks i{position:absolute;top:0;width:4px;height:10px;margin-left:-2px;background:var(--voc);border-radius:2px}
+ul,ol{margin:0;padding-left:22px;display:grid;gap:8px}.ht{width:100%;border-collapse:collapse;font-size:14px}.ht th,.ht td{text-align:left;vertical-align:top;padding:8px 8px 8px 0;border-bottom:1px solid var(--line);min-width:56px;overflow-wrap:break-word;hyphens:auto}.ht th{font-weight:600}.ht thead th{color:var(--mut)}
+a{color:var(--dog)}[hidden]{display:none!important}
+@media(min-width:900px){.two{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:18px;align-items:start}.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.mapbox{position:relative}.mapbox>button{position:absolute;left:10px;top:10px;background:rgba(11,23,32,.88);z-index:2}
+.pop{position:absolute;left:10px;top:60px;z-index:3;background:rgba(11,23,32,.96);border:1px solid var(--line);border-radius:10px;padding:8px 14px;max-width:calc(100% - 20px)}
+input[type=radio]{width:22px;height:22px;min-height:22px;accent-color:var(--dog);flex:none}
+.pan{padding:4px 2px}.pan>div{padding:12px 0;border-bottom:1px solid var(--line)}.big{font-size:38px;line-height:1.15;color:var(--amb)}.mid{font-size:26px;line-height:1.2}
+.lg{display:grid;gap:6px}.lg span{display:flex;align-items:center;gap:14px}.lg svg{flex:none}
+.wl{display:flex;align-items:center;gap:10px;font-size:14px}.wl svg{flex:1;height:14px}
+@keyframes wd{to{stroke-dashoffset:-60}}.wl .m{animation:wd 2.4s linear infinite}
+@media(prefers-reduced-motion:reduce){.wl .m{animation:none}}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<nav id="nav"></nav>
+<div id="toast" role="status"></div>
+<video id="vid" playsinline muted preload="auto" style="position:fixed;left:0;top:0;width:2px;height:2px;opacity:.01;pointer-events:none"></video>
+<script>
+'use strict';
+const VERSION='1.11',APP='ScentDrift';
+/* ---------- Hilfen ---------- */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,f)=>a+(b-a)*f,D=Math.PI/180;
+const angDiff=(a,b)=>{let d=(a-b)%(2*Math.PI);if(d>Math.PI)d-=2*Math.PI;if(d<-Math.PI)d+=2*Math.PI;return d};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const p2=n=>String(n).padStart(2,'0');
+const toLocal=ms=>{if(ms==null||!isFinite(ms))return'';const d=new Date(ms);return`${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}T${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())}`};
+const fromLocal=s=>{const t=new Date(s).getTime();return isFinite(t)?t:null};
+const fDate=ms=>ms?new Date(ms).toLocaleDateString('de-CH',{day:'2-digit',month:'2-digit',year:'numeric'}):'ohne Datum';
+const fTime=ms=>ms?new Date(ms).toLocaleTimeString('de-CH',{hour:'2-digit',minute:'2-digit'}):'';
+const fClock=ms=>new Date(ms).toLocaleTimeString('de-CH');
+const fDur=min=>min<90?Math.round(min)+' min':min<4320?(min/60).toFixed(1)+' h':(min/1440).toFixed(1)+' Tage';
+const fDT=ms=>fDate(ms)+' '+fTime(ms);
+const fSec=s=>Math.floor(s/60)+':'+p2(Math.floor(s%60));
+const fLen=m=>m<1000?m.toFixed(1)+' m':(m/1000).toFixed(2)+' km';
+const DIRS=['Nord','Nordost','Ost','Südost','Süd','Südwest','West','Nordwest'];
+const TO=['Norden','Nordosten','Osten','Südosten','Süden','Südwesten','Westen','Nordwesten'];
+const WINDN=['Nordwind','Nordostwind','Ostwind','Südostwind','Südwind','Südwestwind','Westwind','Nordwestwind'];
+const dirI=d=>Math.round((((d%360)+360)%360)/45)%8;
+let toastT;function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>t.style.display='none',4500)}
+function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+
+/* ---------- Speicher (IndexedDB, bleibt auf dem Gerät) ---------- */
+const DB={db:null,mem:{trails:{},dogs:{},meta:{}},ok:false,
+ open(){return new Promise(res=>{try{const r=indexedDB.open('geruchsspur',2);
+  r.onupgradeneeded=()=>{for(const s of['trails','dogs','meta'])if(!r.result.objectStoreNames.contains(s))r.result.createObjectStore(s,{keyPath:'id'})};
+  r.onsuccess=()=>{this.db=r.result;this.ok=true;res()};r.onerror=()=>res();r.onblocked=()=>res()}catch(e){res()}})},
+ all(s){if(!this.ok)return Promise.resolve(Object.values(this.mem[s]));return new Promise((a,b)=>{const r=this.db.transaction(s).objectStore(s).getAll();r.onsuccess=()=>a(r.result);r.onerror=()=>b(r.error)})},
+ put(s,o){if(!this.ok){this.mem[s][o.id]=o;return Promise.resolve()}return new Promise((a,b)=>{const t=this.db.transaction(s,'readwrite');t.objectStore(s).put(o);t.oncomplete=()=>a();t.onerror=t.onabort=()=>b(t.error)})},
+ del(s,id){if(!this.ok){delete this.mem[s][id];return Promise.resolve()}return new Promise((a,b)=>{const t=this.db.transaction(s,'readwrite');t.objectStore(s).delete(id);t.oncomplete=()=>a();t.onerror=()=>b(t.error)})}};
+const S={trails:[],dogs:[],view:'trails',cur:null,filter:''};
+async function load(){S.trails=(await DB.all('trails')).map(t=>{if(t.start>=REAL)for(const[k,ms]of[['vp',t.start],['dogTrk',t.start+(t.age??10)*6e4]])if(t[k]&&t[k].pts[0][2]<REAL&&relTimes(t[k]))rebase(t[k],ms);return t}).sort((a,b)=>(b.start||0)-(a.start||0));S.dogs=(await DB.all('dogs')).sort((a,b)=>a.name.localeCompare(b.name))}
+async function save(store,o){try{await DB.put(store,o);return true}catch(e){toast('Speichern fehlgeschlagen: '+(e?.name==='QuotaExceededError'?'Der Speicher ist voll. Sicherung erstellen und alte Trails löschen.':e?.message||e));return false}}
+
+/* ---------- Automatische Sicherung ----------
+   Mit Ordner (Chrome auf Android/PC, über https): ScentDrift_Daten.json plus eine Datei pro Tag, höchstens 10 Tage.
+   Lokal geöffnet: nach jedem Speichern eine Datei in Downloads. */
+const OLD='Spurwind',MAIN=APP+'_Daten.json',KEEP=10,DIRN=APP+'Data';
+const BK={dir:null,state:'none',msg:'',last:0,open:0,q:Promise.resolve()};try{BK.open=+localStorage.getItem('gs_offen')||0;BK.last=+localStorage.getItem('gs_backup')||0}catch(e){}
+let GONE=[];try{GONE=JSON.parse(localStorage.getItem('gs_weg')||'[]')}catch(e){}
+const setGone=L=>{GONE=L.slice(-500);try{localStorage.setItem('gs_weg',JSON.stringify(GONE))}catch(e){}};
+/* Gelöschte Trails auch aus allen Sicherungen im Datenordner entfernen */
+async function purgeDir(){const ids=new Set(GONE);if(!ids.size)return;const L=[];for await(const n of BK.dir.keys())if(n!==MAIN&&new RegExp(`^(${APP}|${OLD})_(Sicherung_.*|Daten)\\.json$`).test(n))L.push(n);
+ for(const n of L){let j;try{j=JSON.parse(await(await(await BK.dir.getFileHandle(n)).getFile()).text())}catch(e){if(e instanceof SyntaxError)continue;throw e}
+  if(j?.app!=='geruchsspur'||!Array.isArray(j.trails)||!j.trails.some(t=>ids.has(t?.id)))continue;j.trails=j.trails.filter(t=>!ids.has(t?.id));await putFile(BK.dir,n,new Blob([JSON.stringify(j)],{type:'application/json'}))}
+ setGone(GONE.filter(i=>!ids.has(i)))}
+const canDir=()=>DB.ok&&isSecureContext&&!!window.showDirectoryPicker;
+const mark=(ok)=>{if(ok){BK.open=0;BK.last=Date.now()}else BK.open++;try{localStorage.setItem('gs_offen',BK.open);localStorage.setItem('gs_backup',BK.last)}catch(e){}};
+const backupBlob=()=>new Blob([JSON.stringify({app:'geruchsspur',name:APP,version:1,created:new Date().toISOString(),dogs:S.dogs,trails:S.trails})],{type:'application/json'});
+const stamp=(t)=>{const l=toLocal(Date.now());return l.slice(0,10)+(t?'_'+l.slice(11,19).replace(/:/g,''):'')};
+function download(b,n){const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=n;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),6e4)}
+async function dirInit(){if(!canDir())return;try{const m=(await DB.all('meta')).find(x=>x.id==='dir');if(!m)return;BK.dir=m.h;BK.state=await m.h.queryPermission({mode:'readwrite'})==='granted'?'ok':'ask'}catch(e){BK.state='none'}}
+async function putFile(d,n,b){const h=await d.getFileHandle(n,{create:true}),w=await h.createWritable();await w.write(b);await w.close();if((await h.getFile()).size!==b.size)throw Error('Datei unvollständig geschrieben')}
+function writeDir(){return BK.q=BK.q.then(async()=>{if(!S.trails.length&&!S.dogs.length&&!GONE.length)return;try{const b=backupBlob();await putFile(BK.dir,`${APP}_Sicherung_${stamp()}.json`,b);await putFile(BK.dir,MAIN,b); // zuerst Tagesdatei, damit immer eine Kopie heil ist
+  const old=[];for await(const n of BK.dir.keys())if(new RegExp(`^${APP}_Sicherung_\\d{4}-\\d\\d-\\d\\d\\.json$`).test(n))old.push(n);old.sort();for(const n of old.slice(0,-KEEP))await BK.dir.removeEntry(n);await purgeDir();
+  BK.state='ok';BK.msg='';mark(true)}catch(e){BK.state=e.name==='NotAllowedError'?'ask':'err';BK.msg=e.message||e.name;mark(false)}})}
+async function autoSave(quiet){if(BK.dir){if(BK.state==='ask')try{if(await BK.dir.requestPermission({mode:'readwrite'})==='granted')BK.state='ok'}catch(e){}
+  if(BK.state!=='ask')return writeDir();return mark(false)}
+ if(!DB.ok&&!quiet){try{download(backupBlob(),`${APP}_Sicherung_${stamp(true)}.json`);mark(true);return}catch(e){}}mark(false)}
+const validBackup=j=>{if(j?.app!=='geruchsspur'||!Array.isArray(j.trails)||!Array.isArray(j.dogs))throw Error('Diese Datei ist keine gültige Sicherung.');return{T:j.trails.filter(t=>t&&typeof t.id==='string'&&Array.isArray(t.vp?.pts)&&t.vp.pts.length>1),H:j.dogs.filter(d=>d&&typeof d.id==='string'&&typeof d.name==='string')}};
+async function takeIn({T,H}){for(const t of T){t.level=clamp(parseInt(t.level)||3,1,5);if(!await save('trails',t))return false}for(const d of H)if(!await save('dogs',d))return false;await load();return true}
+async function pickDir(){let h;try{h=await showDirectoryPicker({id:'scentdrift',mode:'readwrite',startIn:'downloads'})}catch(e){if(e.name!=='AbortError')toast('Der Ordner konnte nicht geöffnet werden: '+e.message);return}
+ try{const f=await(await h.getFileHandle(MAIN).catch(e=>{if(e.name==='NotFoundError')return h.getFileHandle(OLD+'_Daten.json');throw e})).getFile(),b=validBackup(JSON.parse(await f.text())),nt=b.T.filter(t=>{if(GONE.includes(t.id))return false;const o=S.trails.find(x=>x.id===t.id);return!o||(t.mod||0)>(o.mod||0)}),nh=b.H.filter(d=>!S.dogs.some(x=>x.id===d.id));if(nt.length||nh.length){await takeIn({T:nt,H:nh});toast(`${nt.length} Trails aus dem Ordner übernommen`)}}
+ catch(e){if(e.name!=='NotFoundError'){toast('Im Ordner liegt eine beschädigte Datei '+MAIN+'. Bitte umbenennen oder einen anderen Ordner wählen.');return}}
+ BK.dir=h;BK.state='ok';try{await DB.put('meta',{id:'dir',h})}catch(e){}navigator.storage?.persist?.().catch(()=>{});await writeDir();toast(BK.state==='ok'?`Ab jetzt sichert die App in "${h.name}"`:'Schreiben nicht möglich: '+BK.msg);go(S.view)}
+/* Trail löschen: aus der App, aus dem Datenordner und aus den Tagessicherungen darin */
+function askDel(T){return new Promise(ok=>{const d=document.createElement('dialog');d.setAttribute('aria-labelledby','dlt');d.innerHTML=`<div class="stack"><h2 id="dlt">Trail löschen?</h2><p><b>${esc(T.name)}</b><br><span class="mut">${esc([dogName(T),fDate(T.start),T.place].filter(Boolean).join(' · '))}</span></p><p class="sm">${BK.dir?`Er wird aus der App und aus allen Sicherungen im Ordner "${esc(BK.dir.name)}" entfernt.`:DB.ok?'Er wird aus der App entfernt. Früher erstellte Sicherungsdateien enthalten ihn weiterhin.':'Er wird aus der App entfernt, und eine neue Sicherung ohne ihn landet in Downloads. Ältere Sicherungen dort musst du selbst löschen.'} Das lässt sich nicht rückgängig machen. Deine GPX-Dateien und Videos bleiben erhalten.</p><div class="row"><button type="button" class="warn" value="1">Löschen</button><button type="button" autofocus>Abbrechen</button></div></div>`;document.body.append(d);let v=false,arm=false;d.onpointerdown=()=>arm=true;/* Loslassen des langen Tippens zählt nicht */d.onclick=e=>{if(!arm&&e.detail)return;const b=e.target.closest('button');if(b){v=b.value==='1';d.close()}else if(e.target===d)d.close()};d.onclose=()=>{d.remove();ok(v)};d.showModal()})}
+async function delTrail(T){if(!await askDel(T))return;try{await DB.del('trails',T.id)}catch(e){return toast('Löschen fehlgeschlagen: '+(e?.message||e))}
+ if(S.cur===T.id)S.cur=null;if(BK.dir)setGone([...GONE,T.id]);await load();S.cur??=S.trails[0]?.id||null;await autoSave();go('trails');
+ toast(!BK.dir?(DB.ok?'Trail gelöscht':'Trail gelöscht, neue Sicherung liegt in Downloads'):GONE.includes(T.id)?`Trail in der App gelöscht. Im Ordner "${BK.dir.name}" noch nicht, die App holt es bei der nächsten Sicherung nach.`:`Trail gelöscht, auch im Ordner "${BK.dir.name}"`)}
+async function importFile(f){try{const b=validBackup(JSON.parse(await f.text()));if((S.trails.length||S.dogs.length)&&!confirm(`${b.T.length} Trails und ${b.H.length} Hunde einlesen? Gleiche Einträge werden überschrieben.`))return;if(await takeIn(b)){setGone(GONE.filter(i=>!b.T.some(t=>t.id===i)));go('trails');toast(`${b.T.length} Trails eingelesen`);if(BK.dir)autoSave(true)}}catch(x){toast('Diese Datei ist keine gültige Sicherung.')}}
+async function manualBackup(){await giveFile(backupBlob(),`${APP}_Sicherung_${stamp(true)}.json`);mark(true);go(S.view)}
+function backupBox(){const b=(c,t,B)=>`<div class="${c} stack" style="gap:10px"><p>${t}</p><div class="row">${B}</div></div>`,rd='<button type="button" data-b="imp">Sicherung einlesen</button>',mk='<button type="button" data-b="man">Sicherung erstellen</button>';
+ if(!DB.ok)return b('box','Lokal geöffnet: Der Browser behält hier nichts nach dem Schliessen. Die App legt darum nach jedem Speichern eine Sicherung im Ordner Downloads ab. Beim nächsten Öffnen liest du die neueste wieder ein.',rd.replace('<button','<button class="pri"')+mk);
+ if(BK.dir&&BK.state==='ok')return b('box',`Automatische Sicherung im Ordner "${esc(BK.dir.name)}"${BK.last?', zuletzt '+fDate(BK.last)+' '+fTime(BK.last):''}.`,'<button type="button" data-b="dir">Anderer Ordner</button>');
+ if(BK.dir)return b('err',BK.state==='ask'?`Der Browser braucht wieder deine Erlaubnis für den Ordner "${esc(BK.dir.name)}". ${BK.open?BK.open+' Änderungen sind noch nicht gesichert.':''}`:`Sicherung im Ordner fehlgeschlagen: ${esc(BK.msg)}`,'<button type="button" data-b="again">Jetzt sichern</button><button type="button" data-b="dir">Anderer Ordner</button>');
+ if(canDir())return b('box',`Wähle einen Ordner, dann sichert die App jede Änderung automatisch dorthin. Vorschlag: In Downloads einen neuen Ordner "${DIRN}" anlegen und auswählen.`,'<button type="button" class="pri" data-b="dir">Ordner wählen</button>');
+ return b('box',`Dieser Browser kann nicht selbst in einen Ordner schreiben. ${BK.open?`${BK.open} ${BK.open===1?'Änderung ist':'Änderungen sind'} noch nicht gesichert.`:'Alles gesichert.'}`,(BK.open?mk.replace('<button','<button class="pri"'):mk)+rd)}
+document.addEventListener('click',async e=>{const k=e.target.closest?.('[data-b]')?.dataset.b;if(!k)return;if(k==='dir')pickDir();else if(k==='man')manualBackup();else if(k==='again'){await autoSave();go(S.view);if(BK.state==='ok')toast('Gesichert')}else if(k==='imp'){const i=document.createElement('input');i.type='file';i.accept='.json,application/json,*/*';i.onchange=()=>i.files[0]&&importFile(i.files[0]);i.click();S.imp=i}});
+
+/* ---------- GPX und Geometrie ---------- */
+const MAXPTS=5000,REAL=Date.UTC(2010,0,1); // ältere Zeiten sind Platzhalter von Geräten ohne Uhr
+/* Platzhalterzeiten (z. B. 1.1.2000): nur die Abstände sind brauchbar, sofern das Tempo plausibel ist */
+function relTimes(G){const P=G.pts;if(P[0][2]==null||P[0][2]>=REAL)return false;const m=mkTrack(P,P[0],0,1),v=m.len/((P[P.length-1][2]-P[0][2])/1000);if(!(v>.1&&v<6)){P.forEach(q=>q[2]=null);delete G.rel}else G.rel=true;return true}
+const rebase=(G,ms)=>{if(!G?.rel||!ms)return;const d=ms-G.pts[0][2];if(d)G.pts.forEach(q=>q[2]+=d)};
+function parseGPX(txt){
+ const x=new DOMParser().parseFromString(txt,'application/xml');
+ if(x.getElementsByTagName('parsererror').length)throw Error('Die Datei ist kein gültiges GPX.');
+ let n=[...x.getElementsByTagNameNS('*','trkpt')];if(!n.length)n=[...x.getElementsByTagNameNS('*','rtept')];
+ let pts=n.map(e=>{const t=e.getElementsByTagNameNS('*','time')[0];const ms=t?Date.parse(t.textContent.trim()):NaN;return[+e.getAttribute('lat'),+e.getAttribute('lon'),isFinite(ms)?ms:null]})
+  .filter(p=>isFinite(p[0])&&isFinite(p[1])&&Math.abs(p[0])<=90&&Math.abs(p[1])<=180&&(p[0]||p[1]));
+ if(pts.length<2)throw Error('Im GPX sind keine Trackpunkte (trkpt) enthalten.');
+ const raw=pts.length;if(pts.filter(p=>p[2]>=REAL).length>=pts.length*.5)pts.forEach(p=>{if(p[2]<REAL)p[2]=null}); // Platzhalter vor dem ersten GPS-Fix
+ const tk=pts.map((p,i)=>p[2]!=null?i:-1).filter(i=>i>=0);
+ if(tk.length>1&&tk.length>=pts.length*.5){ // einzelne fehlende Zeiten aus den Nachbarn ergänzen
+  pts.forEach((p,i)=>{if(p[2]!=null)return;let a=-1,b=-1;for(let j=i-1;j>=0;j--)if(tk.includes(j)){a=j;break}for(let j=i+1;j<pts.length;j++)if(tk.includes(j)){b=j;break}p[3]=a<0?pts[b][2]:b<0?pts[a][2]:Math.round(lerp(pts[a][2],pts[b][2],(i-a)/(b-a)))});
+  pts.forEach(p=>{if(p[2]==null)p[2]=p[3]});pts.sort((a,b)=>a[2]-b[2])}else pts.forEach(p=>p[2]=null);
+ const mt=[...x.getElementsByTagNameNS('*','metadata')].map(m=>m.getElementsByTagNameNS('*','time')[0]).filter(Boolean)[0],mms=mt?Date.parse(mt.textContent.trim()):NaN,trk=x.getElementsByTagNameNS('*','trk')[0],nm=trk&&[...trk.children].find(e=>e.localName==='name');
+ if(pts.length>MAXPTS){const k=(pts.length-1)/(MAXPTS-1);pts=Array.from({length:MAXPTS},(_,i)=>pts[Math.round(i*k)])}
+ const G={pts:pts.map(p=>[+p[0].toFixed(7),+p[1].toFixed(7),p[2]]),raw};const fake=relTimes(G);return{...G,meta:{fake,...{time:mms>=REAL?mms:null,name:nm?nm.textContent.trim().slice(0,120):''}}}}
+/* Datum und Uhrzeit aus einem Text wie "Qenouk 16.09.2026 14-30" oder "2026-09-16_1430" */
+function dateFromText(q){const ok=(y,mo,d,rest)=>{y=+y<100?2000+ +y:+y;const h=/^[T _,-]*(?:um )?([01]?\d|2[0-3])[:.h_-]?([0-5]\d)(?![.\d]*\d{3}|\.\d)/.exec(rest||''),t=new Date(y,mo-1,+d,h?+h[1]:12,h?+h[2]:0);return y>=2010&&t.getDate()==d&&t<Date.now()+864e5*20?{ms:t.getTime(),time:!!h}:null};
+ for(const m of q.matchAll(/(?<!\d)(20\d\d)[-_. ]?(0[1-9]|1[0-2])[-_. ]?(0[1-9]|[12]\d|3[01])(?!\d{3})/g)){const a=ok(m[1],m[2],m[3],q.slice(m.index+m[0].length));if(a)return a}
+ for(const Y of['20\\d\\d','\\d\\d'])for(const m of q.matchAll(new RegExp(`(?<!\\d)(0?[1-9]|[12]\\d|3[01])[._-](0?[1-9]|1[0-2])[._-](${Y})(?!\\d)`,'g'))){const a=ok(m[3],m[2],m[1],q.slice(m.index+m[0].length));if(a)return a}
+ return null}
+const cleanName=n=>n.replace(/\.[^.]+$/,'').replace(/[ _]*0?1\.0?1\.(?:2000|1970|1980)(?:[ _:.-]*\d\d){0,3}/,'').replace(/_+/g,' ').replace(/ (runner|dog)$/i,'').trim();
+/* Ortsname aus Koordinaten: Schweiz über swisstopo, sonst OpenStreetMap */
+async function placeName(la,lo,ms){const get=async u=>{const c=new AbortController(),to=setTimeout(()=>c.abort(),10000);try{const q=await fetch(u,{signal:c.signal});if(!q.ok)throw 0;return await q.json()}finally{clearTimeout(to)}};
+ if(la>45.7&&la<47.9&&lo>5.8&&lo<10.6)for(const y of[new Date(ms||Date.now()).getFullYear(),new Date().getFullYear()-1])try{const j=await get(`https://api3.geo.admin.ch/rest/services/api/MapServer/identify?geometryType=esriGeometryPoint&geometry=${lo.toFixed(5)},${la.toFixed(5)}&sr=4326&tolerance=0&layers=all:ch.swisstopo.swissboundaries3d-gemeinde-flaeche.fill&returnGeometry=false&imageDisplay=100,100,96&mapExtent=${(lo-.05).toFixed(4)},${(la-.05).toFixed(4)},${(lo+.05).toFixed(4)},${(la+.05).toFixed(4)}&lang=de&timeInstant=${y}`);const n=j.results?.[0]?.attributes?.gemname;if(n)return n}catch(e){}
+ try{const j=await get(`https://nominatim.openstreetmap.org/reverse?lat=${la.toFixed(5)}&lon=${lo.toFixed(5)}&zoom=14&format=jsonv2&accept-language=de`),a=j.address||{};return a.village||a.town||a.city||a.municipality||a.county||''}catch(e){return''}}
+const R=111319.49;
+function mkTrack(pts,o,t0,speed){ // lokale Meter, x = Ost, y = Nord
+ const cs=Math.cos(o[0]*D),P=pts.map(p=>({x:(p[1]-o[1])*R*cs,y:(p[0]-o[0])*R,t:p[2]}));let c=0;
+ P.forEach((p,i)=>{if(i)c+=Math.hypot(p.x-P[i-1].x,p.y-P[i-1].y);p.s=c});
+ const timed=P[0].t!=null&&P[P.length-1].t>P[0].t;
+ if(!timed)P.forEach(p=>p.t=t0+p.s/speed*1000);
+ return{P,len:c,timed,t0:P[0].t,t1:P[P.length-1].t}}
+function at(tr,k,v){const P=tr.P;if(v<=P[0][k])return{...P[0],i:0};const n=P.length-1;if(v>=P[n][k])return{...P[n],i:n-1};
+ let a=0,b=n;while(b-a>1){const m=a+b>>1;P[m][k]<=v?a=m:b=m}
+ const p=P[a],q=P[b],f=(v-p[k])/((q[k]-p[k])||1);return{x:lerp(p.x,q.x,f),y:lerp(p.y,q.y,f),t:lerp(p.t,q.t,f),s:lerp(p.s,q.s,f),i:a}}
+function course(tr,s){const a=at(tr,'s',clamp(s-2,0,Math.max(0,tr.len-6))),b=at(tr,'s',Math.min(tr.len,Math.max(s+8,6)));return Math.atan2(b.x-a.x,b.y-a.y)}
+function halts(tr){if(!tr.timed)return[];const H=[],P=tr.P;let i=0;while(i<P.length-1){let j=i;while(j+1<P.length&&Math.hypot(P[j+1].x-P[i].x,P[j+1].y-P[i].y)<2.5)j++;
+ const d=(P[j].t-P[i].t)/1000;if(d>=20){H.push({x:P[i].x,y:P[i].y,d,t:P[i].t});i=j+1}else i++}return H}
+function distTo(tr,x,y){let best=1e9,side=0,s=0;const P=tr.P;for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i],dx=b.x-a.x,dy=b.y-a.y,l=dx*dx+dy*dy||1e-9,f=clamp(((x-a.x)*dx+(y-a.y)*dy)/l,0,1),px=a.x+dx*f,py=a.y+dy*f,d=Math.hypot(x-px,y-py);if(d<best){best=d;s=a.s+f*(b.s-a.s);side=[x-px,y-py]}}return{d:best,v:side,s}}
+
+/* ---------- Wetter (Open-Meteo) ---------- */
+const WV=['temperature_2m','relative_humidity_2m','precipitation','wind_speed_10m','wind_direction_10m','wind_gusts_10m','shortwave_radiation','cloud_cover'],WX=[...WV,'soil_temperature_0cm','uv_index'];
+const iso=ms=>new Date(ms).toISOString().slice(0,10);
+const FCMAX=14.9*864e5;
+function weatherURL(base,lat,lon,a,b){return`https://${base}?latitude=${lat.toFixed(4)}&longitude=${lon.toFixed(4)}&hourly=${(base.startsWith('archive')?WV:WX).join(',')}&start_date=${iso(a-36e5)}&end_date=${iso(b)}&timeformat=unixtime&timezone=GMT`}
+async function wxCall(base,lat,lon,a,b){const c=new AbortController(),to=setTimeout(()=>c.abort(),20000);let r,j;
+ try{r=await fetch(weatherURL(base,lat,lon,a,b),{signal:c.signal});j=await r.json()}catch(e){throw Error('Der Wetterdienst ist nicht erreichbar. Internet prüfen oder Werte von Hand eintragen.')}finally{clearTimeout(to)}
+ if(!r.ok||j.error)throw Error('Wetterdienst: '+(j.reason||r.status));const h=j.hourly,out=[];
+ h.time.forEach((t,i)=>{const v=WX.map(k=>h[k]?.[i]);if(v[0]==null||v[3]==null||v[4]==null)return;out.push({t:t*1000,T:v[0],rh:v[1]??70,rain:v[2]??0,ws:v[3],wd:v[4],gust:v[5]??v[3],rad:v[6]??0,cloud:v[7]??50,gt:v[8]??null,uv:v[9]??null})});return out}
+/* Messnahe Modellwerte für die Vergangenheit und Prognose bis rund 15 Tage voraus in einer Reihe */
+async function fetchWeather(lat,lon,a,b){const now=Date.now();if(a>now+FCMAX)throw Error('Wetter gibt es höchstens rund 15 Tage im Voraus.');
+ b=Math.min(Math.max(b,a+36e5),now+FCMAX);const cutT=now-80*864e5,F='api.open-meteo.com/v1/forecast';let h=[];
+ if(a<cutT)h=await wxCall(a>=Date.UTC(2022,0,2)?'historical-forecast-api.open-meteo.com/v1/forecast':'archive-api.open-meteo.com/v1/archive',lat,lon,a,Math.min(b+36e5,cutT));
+ if(b>=cutT-36e5)h=h.concat(await wxCall(F,lat,lon,Math.max(a,cutT),Math.min(b+36e5,now+FCMAX)));
+ const seen=new Set();h=h.filter(q=>q.t>=a-36e5&&q.t<=b+2*36e5&&!seen.has(q.t)&&seen.add(q.t)).sort((x,y)=>x.t-y.t);
+ if(!h.length)throw Error('Für diesen Ort und Zeitpunkt gibt es keine Wetterdaten.');return{src:'auto',got:now,h}}
+async function findPlace(q){const r=await fetch('https://geocoding-api.open-meteo.com/v1/search?count=6&language=de&format=json&name='+encodeURIComponent(q));const j=await r.json();return j.results||[]}
+function wxAt(w,t){const h=w.h;let a=h[0],b=h[0],f=0;
+ if(t>=h[h.length-1].t)a=b=h[h.length-1];else if(t>h[0].t){let i=1;while(h[i].t<t)i++;a=h[i-1];b=h[i];f=(t-a.t)/(b.t-a.t)}
+ const L=k=>lerp(a[k],b[k],f),v=o=>[-Math.sin(o.wd*D)*o.ws,-Math.cos(o.wd*D)*o.ws],A=v(a),B=v(b),x=lerp(A[0],B[0],f),y=lerp(A[1],B[1],f),ws=Math.hypot(x,y);
+ return{T:L('T'),rh:L('rh'),rain:L('rain'),gust:Math.max(ws,L('gust')),rad:L('rad'),cloud:a.cloud==null?50:L('cloud'),gt:a.gt==null||b.gt==null?null:L('gt'),uv:a.uv==null||b.uv==null?L('rad')/125:L('uv'),ws,wd:ws>.01?(Math.atan2(-x,-y)/D+360)%360:a.wd,ux:ws?x/ws:0,uy:ws?y/ws:0}}
+
+/* ---------- Geruchsmodell (vereinfacht, Annahmen siehe "Mehr") ---------- */
+const TERR={offen:['Offenes Feld',.6],locker:['Strasse, lockere Bebauung',.45],dicht:['Dichte Bebauung',.3],wald:['Wald, Hecken',.2]};
+const TERRG={offen:.6,locker:.55,dicht:.5,wald:.25}; // mit Gebäudedaten
+const VW=.9; // Meter je Stunde bei 1 m/s über der Schwelle, zu Beginn
+const TAU=3.2,MAXAGE=28*864e5,WALK=1.25; // Gehtempo 4.5 km/h
+/* Gelände: Höhenkacheln von Mapterhorn (Schweiz: swissALTI3D), als Raster beim Trail gespeichert */
+const b64=a=>{let q='';const u=new Uint8Array(a.buffer);for(let i=0;i<u.length;i+=8192)q+=String.fromCharCode(...u.subarray(i,i+8192));return btoa(q)};
+const unb64=q=>{const b=atob(q),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new Int16Array(u.buffer)};
+const mid0=v=>[v.reduce((a,p)=>a+p[0],0)/v.length,v.reduce((a,p)=>a+p[1],0)/v.length];
+async function loadDEM(v){const o=mid0(v),tr=mkTrack(v,o,0,1).P,cs=Math.cos(o[0]*D),X=tr.map(p=>p.x),Y=tr.map(p=>p.y),mg=300,x0=Math.min(...X)-mg,y0=Math.min(...Y)-mg,wd=Math.max(...X)+mg-x0,hg=Math.max(...Y)+mg-y0,c=Math.max(6,Math.max(wd,hg)/129),nx=Math.ceil(wd/c)+1,ny=Math.ceil(hg/c)+1;
+ for(const z of[14,12]){const n=2**z,W=x=>(o[1]+x/(R*cs)+180)/360*n,wy0=(1-Math.asinh(Math.tan(o[0]*D))/Math.PI)/2*n,H=y=>wy0-y/(R*cs)/360*n*1,T={};
+  const get=(tx,ty)=>T[tx+'/'+ty]??=new Promise((a,b)=>{const im=new Image();im.crossOrigin='anonymous';const to=setTimeout(()=>b(Error('Zeit')),15000);im.onload=()=>{clearTimeout(to);try{const k=document.createElement('canvas');k.width=im.width;k.height=im.height;const q=k.getContext('2d',{willReadFrequently:true});q.drawImage(im,0,0);a({w:im.width,d:q.getImageData(0,0,im.width,im.height).data})}catch(e){b(e)}};im.onerror=()=>{clearTimeout(to);b(Error('Kachel'))};im.src=`https://tiles.mapterhorn.com/${z}/${tx}/${ty}.webp`});
+  try{const q=[];for(let a=Math.floor(W(x0));a<=Math.floor(W(x0+wd));a++)for(let b=Math.floor(H(y0+hg));b<=Math.floor(H(y0));b++)q.push(get(a,b));if(q.length>20)continue;await Promise.all(q);
+   let Z=new Float32Array(nx*ny);for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const a=W(x0+i*c),b=H(y0+j*c),t=await get(Math.floor(a),Math.floor(b)),px=Math.min(t.w-1,Math.floor((a%1)*t.w)),py=Math.min(t.w-1,Math.floor((b%1)*t.w)),k=(py*t.w+px)*4;Z[j*nx+i]=t.d[k]*256+t.d[k+1]+t.d[k+2]/256-32768}
+   for(let s=0;s<2;s++){const q=new Float32Array(Z);for(let j=1;j<ny-1;j++)for(let i=1;i<nx-1;i++){let m=0;for(let b=-1;b<2;b++)for(let a=-1;a<2;a++)m+=Z[(j+b)*nx+i+a];q[j*nx+i]=m/9}Z=q}
+   let mn=1e9;for(const v of Z)mn=Math.min(mn,v);return{x0:+x0.toFixed(1),y0:+y0.toFixed(1),c:+c.toFixed(3),nx,ny,min:+mn.toFixed(1),z:b64(Int16Array.from(Z,v=>Math.min(32767,Math.round((v-mn)*10))))}}catch(e){if(z===12)throw e}}throw Error('Gelände')}
+function demGrid(g){if(!g)return null;const{nx,ny,c}=g,q=unb64(g.z),Z=Float32Array.from(q,v=>v/10),GX=new Float32Array(nx*ny),GY=new Float32Array(nx*ny),TP=new Float32Array(nx*ny),I=new Float64Array((nx+1)*(ny+1));
+ for(let j=0;j<ny;j++)for(let i=0,s=0;i<nx;i++){s+=Z[j*nx+i];I[(j+1)*(nx+1)+i+1]=I[j*(nx+1)+i+1]+s}
+ const w=Math.max(2,Math.round(35/c));for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const a=Math.max(0,i-1),b=Math.min(nx-1,i+1),d=Math.max(0,j-1),e=Math.min(ny-1,j+1),k=j*nx+i;GX[k]=(Z[j*nx+b]-Z[j*nx+a])/((b-a)*c);GY[k]=(Z[e*nx+i]-Z[d*nx+i])/((e-d)*c);
+  const l=Math.max(0,i-w),m=Math.min(nx,i+w+1),n=Math.max(0,j-w),o=Math.min(ny,j+w+1);TP[k]=Z[k]-(I[o*(nx+1)+m]-I[n*(nx+1)+m]-I[o*(nx+1)+l]+I[n*(nx+1)+l])/((m-l)*(o-n))}
+ return{...g,Z,GX,GY,TP}}
+/* Umgebung: Gebäude, Beläge, Hecken, Wald, Wasser, Kreuzungen aus OpenStreetMap, beim Trail gespeichert */
+async function loadOSM(v){const o=mid0(v),cs=Math.cos(o[0]*D),la=v.map(p=>p[0]),lo=v.map(p=>p[1]),m=90/R,bb=[Math.min(...la)-m,Math.min(...lo)-m/cs,Math.max(...la)+m,Math.max(...lo)+m/cs];if((bb[2]-bb[0])*R>7000||(bb[3]-bb[1])*R*cs>7000)throw Error('Gebiet zu gross');
+ const q=`[out:json][timeout:25][bbox:${bb.map(x=>x.toFixed(5)).join(',')}];(way[building];way[highway];way[barrier~"^(hedge|wall|retaining_wall|city_wall)$"];way[natural~"^(water|wood|scrub|tree_row)$"];way[landuse=forest];way[amenity=parking];way[waterway];);out geom;`;let j;
+ for(const u of['https://overpass-api.de/api/interpreter','https://overpass.private.coffee/api/interpreter']){const c=new AbortController(),to=setTimeout(()=>c.abort(),30000);try{const r=await fetch(u,{method:'POST',body:new URLSearchParams({data:q}),signal:c.signal});if(!r.ok)throw 0;j=await r.json();break}catch(e){}finally{clearTimeout(to)}}if(!j)throw Error('Umgebung');
+ const X={b:[],r:[],h:[],f:[],w:[],k:[],j:[]},nd=new Map(),W={motorway:10,trunk:10,primary:9,secondary:8,tertiary:7,residential:6,unclassified:6,living_street:5,service:4.5,pedestrian:5},soft=/^(gravel|fine_gravel|compacted|ground|grass|dirt|earth|unpaved|sand|wood|woodchips|mud|pebblestone)$/;
+ for(const e of j.elements){if(!e.geometry||e.tags?.tunnel==='yes')continue;const t=e.tags,P=[];for(const g of e.geometry)if(g)P.push(Math.round((g.lon-o[1])*R*cs*10),Math.round((g.lat-o[0])*R*10));if(P.length<4)continue;const cl=P[0]===P[P.length-2]&&P[1]===P[P.length-1];
+  if(t.building)X.b.push(P);else if(t.highway){const w=W[t.highway]||2,hd=!(soft.test(t.surface||'')||/^(path|track|bridleway)$/.test(t.highway)&&!/asphalt|paved|concrete|sett/.test(t.surface||''));if(hd)(cl&&(t.area==='yes'||t.highway==='pedestrian')?X.k:X.r).push(cl&&(t.area==='yes'||t.highway==='pedestrian')?P:[Math.round(w*10),/^(motorway|trunk|primary|secondary|tertiary)$/.test(t.highway)?1:0,...P]);
+   e.nodes?.forEach((n,i)=>{const g=e.geometry[i];if(!g)return;const q=nd.get(n)||{a:0,s:0,x:(g.lon-o[1])*R*cs,y:(g.lat-o[0])*R},k=i===0||i===e.nodes.length-1?1:2;q.a+=k;if(w>=4.5)q.s+=k;nd.set(n,q)})}
+  else if(t.barrier||t.natural==='tree_row')X.h.push(P);else if(t.amenity==='parking')X.k.push(P);else if(t.waterway||t.natural==='water')X.w.push(P);else X.f.push(P)}
+ for(const q of nd.values())if(q.a>=3&&q.s>=2){const n=X.j.find(k=>Math.hypot(k[0]-q.x,k[1]-q.y)<16);if(n)n[2]=Math.max(n[2],q.a);else X.j.push([+q.x.toFixed(1),+q.y.toFixed(1),q.a])}return X}
+const fB=1,fS=2,fH=4,fF=8,fW=16,fT=32;
+/* Raster der Umgebung, dazu ein quellenfreies Windfeld um die Gebäude (je einmal für Ost- und Nordwind) */
+function envGrid(X,tr){if(!X)return null;const xs=tr.P.map(p=>p.x),ys=tr.P.map(p=>p.y),m=85,x0=Math.min(...xs)-m,y0=Math.min(...ys)-m,w=Math.max(...xs)+m-x0,h=Math.max(...ys)+m-y0,c=Math.max(3,Math.max(w,h)/300),nx=Math.ceil(w/c),ny=Math.ceil(h/c),n=nx*ny,F=new Uint8Array(n),k=document.createElement('canvas');k.width=nx;k.height=ny;const q=k.getContext('2d',{willReadFrequently:true});q.fillStyle=q.strokeStyle='#fff';q.lineCap=q.lineJoin='round';
+ const path=(P,s=0)=>{q.beginPath();for(let i=s;i<P.length;i+=2)i===s?q.moveTo((P[i]/10-x0)/c,(P[i+1]/10-y0)/c):q.lineTo((P[i]/10-x0)/c,(P[i+1]/10-y0)/c)},lay=(bit,L,f,th=110)=>{if(!L.length)return;q.clearRect(0,0,nx,ny);L.forEach(f);const d=q.getImageData(0,0,nx,ny).data;for(let i=0;i<n;i++)if(d[i*4+3]>th)F[i]|=bit},poly=P=>{path(P);q.fill()},line=wd=>P=>{path(P);q.lineWidth=Math.max(1.1,wd/c);q.stroke()};
+ lay(fF,X.f,poly);lay(fS,X.k,poly);lay(fS,X.r,P=>{path(P,2);q.lineWidth=Math.max(1,P[0]/10/c);q.stroke()},90);lay(fT,X.r.filter(P=>P[1]),P=>{path(P,2);q.lineWidth=Math.max(1,P[0]/10/c);q.stroke()});lay(fW,X.w,P=>P[0]===P[P.length-2]&&P[1]===P[P.length-1]?poly(P):line(2)(P));lay(fH,X.h,line(1.5),70);lay(fB,X.b,poly);
+ const G={x0,y0,c,nx,ny,F,X,lee:{},U:[],sh:new Float32Array(n),tb:new Float32Array(n)};let nb=0;for(let i=0;i<n;i++)if(F[i]&fB)nb++;
+ for(let a=0;a<2;a++){const U=new Float32Array(n).fill(a?0:1),V=new Float32Array(n).fill(a?1:0);if(nb){const ph=new Float32Array(n),fr=i=>!(F[i]&fB),dv=new Float32Array(n),dg=new Uint8Array(n);
+   for(let j=0,i=0;j<ny;j++)for(let b=0;b<nx;b++,i++){if(!fr(i))continue;const oL=b>0?fr(i-1):true,oR=b<nx-1?fr(i+1):true,oD=j>0?fr(i-nx):true,oU=j<ny-1?fr(i+nx):true;dg[i]=oL+oR+oD+oU;dv[i]=a?oU-oD:oR-oL}
+   for(let it=0;it<110;it++)for(let j=0,i=0;j<ny;j++)for(let b=0;b<nx;b++,i++){if(!dg[i])continue;let z=dv[i];if(b>0&&fr(i-1))z+=ph[i-1];if(b<nx-1&&fr(i+1))z+=ph[i+1];if(j>0&&fr(i-nx))z+=ph[i-nx];if(j<ny-1&&fr(i+nx))z+=ph[i+nx];ph[i]+=1.75*(z/dg[i]-ph[i])}
+   for(let j=0,i=0;j<ny;j++)for(let b=0;b<nx;b++,i++){if(!fr(i)){U[i]=V[i]=0;continue}const g=(o,k)=>o?(k<0?0:ph[k]):null,L=b>0?(fr(i-1)?1-a+ph[i]-ph[i-1]:0):1-a+ph[i],Rr=b<nx-1?(fr(i+1)?1-a+ph[i+1]-ph[i]:0):1-a-ph[i],Dn=j>0?(fr(i-nx)?a+ph[i]-ph[i-nx]:0):a+ph[i],Up=j<ny-1?(fr(i+nx)?a+ph[i+nx]-ph[i]:0):a-ph[i];U[i]=clamp(.2*(1-a)+.8*(L+Rr)/2,-1.8,1.8);V[i]=clamp(.2*a+.8*(Dn+Up)/2,-1.8,1.8)}}
+  G.U.push([U,V])}
+ // Schatten: Anteil der Richtungen Südost, Süd, Südwest mit Gebäude im Umkreis von 14 m
+ for(let j=0,i=0;j<ny;j++)for(let b=0;b<nx;b++,i++){if(F[i]&fF){G.sh[i]=.8;continue}if(!nb)continue;let z=0;for(const[dx,dy]of[[.8,-.6],[0,-1],[-.8,-.6]])for(let d=1;d*c<=14;d++){const u=Math.round(b+dx*d),v=Math.round(j+dy*d);if(u<0||v<0||u>=nx||v>=ny)break;if(F[v*nx+u]&fB){z++;break}}G.sh[i]=z/3}
+ for(const[x,y,a]of X.j){const u=(x-x0)/c,v=(y-y0)/c,rr=16/c;for(let j=Math.max(0,Math.floor(v-rr));j<Math.min(ny,v+rr);j++)for(let b=Math.max(0,Math.floor(u-rr));b<Math.min(nx,u+rr);b++){const d=Math.hypot(b-u,j-v)/rr;if(d<1)G.tb[j*nx+b]=Math.max(G.tb[j*nx+b],1.3*(1-d))}}
+ return G}
+const gi=(g,x,y)=>{const a=Math.floor((x-g.x0)/g.c),b=Math.floor((y-g.y0)/g.c);return a<0||b<0||a>=g.nx||b>=g.ny?-1:b*g.nx+a};
+/* Windschatten hinter Häusern und Hecken, je Windsektor einmal gerechnet */
+function leeOf(g,wd){const k=Math.round(((wd%360)+360)%360/22.5)%16;if(g.lee[k])return g.lee[k];const{nx,ny,c,F}=g,L=new Float32Array(nx*ny).fill(1),a=k*22.5*D,dx=Math.sin(a),dy=Math.cos(a),n=Math.ceil(28/c);for(let j=0,i=0;j<ny;j++)for(let b=0;b<nx;b++,i++){if(F[i]&fB)continue;for(let d=1;d<=n;d++){const u=Math.round(b+dx*d),v=Math.round(j+dy*d);if(u<0||v<0||u>=nx||v>=ny)break;const f=F[v*nx+u];if(f&fB){L[i]=Math.min(L[i],lerp(.3,1,d/n));break}if(f&fH&&d*c<10)L[i]=Math.min(L[i],lerp(.55,1,d*c/10))}if(F[i]&fF)L[i]*=.4}return g.lee[k]=L}
+/* Nächste Messstation von MeteoSchweiz */
+async function loadStation(T){const[la,lo]=T.vp.pts[0];if(!(la>45.7&&la<47.9&&lo>5.8&&lo<10.6))return null;const B='https://data.geo.admin.ch/ch.meteoschweiz.ogd-smn/',csv=async u=>{const q=await fetch(u);if(!q.ok)throw Error('Station');const L=(await q.text()).split(/\r?\n/).filter(Boolean),H=L[0].split(';').map(x=>x.trim().toLowerCase());return[H,L.slice(1).map(x=>x.split(';'))]},[H,L]=await csv(B+'ogd-smn_meta_stations.csv'),ix=q=>H.findIndex(h=>q.test(h)),a=ix(/abbr/),n=ix(/^station_name/),y=ix(/wgs84.*lat/),x=ix(/wgs84.*lon/),z=ix(/height_masl/),cs=Math.cos(la*D);
+ const C=L.map(l=>({id:l[a],name:l[n],alt:+l[z],d:Math.hypot((+l[y]-la)*R,(+l[x]-lo)*R*cs)/1000})).filter(q=>q.id&&isFinite(q.d)).sort((p,q)=>p.d-q.d).slice(0,4),t0=T.start-36e5;
+ for(const q of C){if(q.d>30)break;try{const id=q.id.toLowerCase(),K={T:/^tre200h0$/,rh:/^ure200h0$/,rain:/^rre150h0$/,ws:/^fu3010h0$/,wd:/^dkl010h0$/,gust:/^fu3010h1$/,rad:/^gre000h0$/},out=new Map();
+   for(const f of t0<Date.now()-30*36e5?['h_recent','h_now']:['h_now']){let r;try{r=await csv(`${B}${id}/ogd-smn_${id}_${f}.csv`)}catch(e){if(f==='h_now')throw e;continue}const[h,l]=r,I=Object.fromEntries(Object.entries(K).map(([k,v])=>[k,h.findIndex(w=>v.test(w))])),ti=h.findIndex(w=>/timestamp/.test(w));if(I.ws<0)throw Error('kein Wind');for(const w of l){const m=/(\d\d)\.(\d\d)\.(\d{4}) (\d\d):(\d\d)/.exec(w[ti]);if(!m)continue;const t=Date.UTC(+m[3],m[2]-1,+m[1],+m[4],+m[5]);if(t<t0)continue;const g=k=>I[k]<0||w[I[k]]===''||w[I[k]]==null?null:+w[I[k]];if(g('ws')==null||g('wd')==null)continue;out.set(t,{t,T:g('T'),rh:g('rh'),rain:g('rain'),ws:g('ws'),wd:g('wd'),gust:g('gust'),rad:g('rad')})}}
+   if(out.size)return{id:q.id,name:q.name,alt:q.alt,d:+q.d.toFixed(1),got:Date.now(),h:[...out.values()].sort((p,q)=>p.t-q.t)}}catch(e){}}return null}
+/* Messwerte überschreiben Modellwerte der vergangenen Stunden, falls gewünscht */
+function wxMerged(T){const w=T.wx;if(!w?.h?.length||!T.useSt||!T.st?.h?.length||w.src!=='auto')return w?.h?.length?w:null;const M=new Map(T.st.h.map(q=>[q.t,q]));return{...w,h:w.h.map(q=>{const m=M.get(q.t);if(!m)return q;const o={...q};for(const k in m)if(m[k]!=null)o[k]=m[k];o.gust=Math.max(o.gust,o.ws);return o})}}
+function sunPos(la,lo,t){const d=(t-946728e6)/864e5,g=(357.529+.98560028*d)*D,L=(280.459+.98564736*d+1.915*Math.sin(g)+.02*Math.sin(2*g))*D,e=23.439*D,ra=Math.atan2(Math.cos(e)*Math.sin(L),Math.cos(L)),dc=Math.asin(Math.sin(e)*Math.sin(L)),ha=((18.697374558+24.06570982441908*d)%24*15+lo)*D-ra,f=la*D;
+ return{el:Math.asin(Math.sin(f)*Math.sin(dc)+Math.cos(f)*Math.cos(dc)*Math.cos(ha)),az:Math.atan2(-Math.sin(ha),Math.tan(dc)*Math.cos(f)-Math.sin(f)*Math.cos(ha))}}
+/* Zustand der Luft: Q > 0 Hänge erwärmt (Aufwind), Q < 0 Hänge ausgekühlt (Kaltluft fliesst ab) */
+function env(sim,t){const x=wxAt(sim.w,t),q=sunPos(sim.o[0],sim.o[1],t),el=q.el/D,cl=clamp(x.cloud/100,0,1),nt=clamp((3-el)/6,0,1),us=x.ws/3.6*sim.k,Q=(1-nt)*Math.min(1.2,x.rad/650)-nt*(1-.85*cl),S=1/(1+(us/1.2)**2),ce=Math.cos(q.el);
+ return{t,x,us,Q,S,cl,stab:Math.max(0,-Q)*S,sx:Math.sin(q.az)*ce,sy:Math.cos(q.az)*ce,sz:Math.max(.08,Math.sin(q.el)),lee:sim.g?leeOf(sim.g,x.wd):null}}
+/* Bodentemperatur: Belag wird in der Sonne bis rund 28 °C wärmer als die Luft */
+const surfT=(x,seal,sh)=>{const ex=1-.85*sh,rd=x.rad*ex;return seal?x.T+28*Math.min(1.1,rd/850)/(1+x.ws/45)+(rd<20?1.5:0):x.gt!=null?lerp(x.T,x.gt,ex):x.T+rd*.012};
+/* Wie viel Geruch jetzt am Boden verfügbar ist: Hitze und Trockenheit legen Bakterien still, Warmluft trägt ihn weg; bei Frost ruht er */
+const availF=(x,Ts)=>clamp((.12+.88/(1+Math.exp((Ts-37)/4.5)))*(Ts<4?lerp(.45,1,clamp((Ts+6)/10,0,1)):1)*(x.rh<40&&Ts>25?.8:1),.08,1);
+/* Zerfall, Faktor auf die Zeit: Bodentemperatur, UV, Trockenheit, Wind */
+const decS=(x,Ts,sh,u)=>clamp(Math.pow(2,(Ts-10)/12)/(.5+.7*x.rh/100)*(1+.12*(x.uv||0)*(1-.85*sh))*(1+u/6),.15,16);
+const fo={x:0,y:0,th:0,gx:0,gy:0,h:0,f:0,l:1};
+function flow(sim,E,x,y){const g=sim.dem;let k=1,sx=0,sy=0,h=0,gx=0,gy=0,th=0;
+ if(g){const a=clamp((x-g.x0)/g.c,0,g.nx-1.001),b=clamp((y-g.y0)/g.c,0,g.ny-1.001),i=a|0,j=b|0,u=a-i,v=b-j,n=j*g.nx+i,w0=(1-u)*(1-v),w1=u*(1-v),w2=(1-u)*v,w3=u*v,m=n+g.nx,B=A=>A[n]*w0+A[n+1]*w1+A[m]*w2+A[m+1]*w3;gx=B(g.GX);gy=B(g.GY);const tp=B(g.TP),tn=Math.hypot(gx,gy);
+  h=clamp(-tp/1.5,0,1);k=1-.5*h+.25*clamp(tp/1.5,0,1);
+  if(tn>.01){const f=Math.min(1,tn/.35);if(E.Q>0){const inc=Math.max(0,(-gx*E.sx-gy*E.sy+E.sz)/Math.sqrt(1+tn*tn))/E.sz;th=1.6*E.Q*f*(1+(clamp(inc,0,2.5)-1)*(1-E.cl))*E.S}else th=1.3*E.Q*f*E.S;sx=gx/tn*th;sy=gy/tn*th}}
+ let ax=E.x.ux,ay=E.x.uy;fo.f=0;fo.l=1;if(sim.g){const i=gi(sim.g,x,y);if(i>=0){const[A,B]=sim.g.U,l=E.lee[i],wx=E.x.ux,wy=E.x.uy;fo.f=sim.g.F[i];fo.l=l;if(!(fo.f&fB)){ax=(wx*A[0][i]+wy*B[0][i])*l;ay=(wx*A[1][i]+wy*B[1][i])*l}else{ax*=.3;ay*=.3}}}
+ const d=1-.6*h*E.stab;fo.x=(ax*E.us*k+sx)*d;fo.y=(ay*E.us*k+sy)*d;fo.th=th;fo.gx=gx;fo.gy=gy;fo.h=h;return fo}
+/* Anteile: 60 % rasch (Halbwertszeit 15 h), 33 % langsam (6 Tage), 7 % beständig und hitzefest (90 Tage) */
+const HF=900,HSL=8640,HP=129600,actOf=(m,age)=>.6*Math.pow(.5,m/HF)+.33*Math.pow(.5,m/HSL)+.07*Math.pow(.5,age/HP);
+const progEnd=T=>{const n=Date.now();return Math.min(T.start+MAXAGE,Math.max(T.start+2*864e5,n+6*36e5),Math.max(n+FCMAX,T.start+36e5))};
+function buildSim(T,op={}){
+ const v=T.vp.pts,o=mid0(v),vp=mkTrack(v,o,T.start,WALK),dogStart=vp.t0+(T.age??10)*6e4,dog=T.dogTrk?mkTrack(T.dogTrk.pts,o,dogStart,1.2):null;
+ let dS,dE;if(dog){dS=dog.timed?dog.t0:dogStart;dE=dog.t1}else if(op.at){dS=Math.max(op.at,vp.t0+6e4);dE=dS+Math.max(6e4,vp.len/1.2*1000)}else dS=dE=Math.max(op.end||progEnd(T),vp.t1+6e4);
+ const w=wxMerged(T),g0=T.osm?envGrid(T.osm,vp):null,sim={o,vp,dog,dS,dE,w,g:g0,final:!!dog,k:g0?(TERRG[T.terrain]||.55):(TERR[T.terrain]||TERR.locker)[1],halts:halts(vp),parts:[],dem:demGrid(T.dem),tB:dog||op.at?dS:Math.min(Math.max(Date.now(),vp.t1),dE)};if(!w)return sim;
+ const N=sim.N=Math.round(clamp(vp.len*14,1500,5000)),r=rng(4711),g=()=>Math.sqrt(-2*Math.log(1-r()))*Math.cos(2*Math.PI*r()),E0=env(sim,(vp.t0+vp.t1)/2),raft=[],voc=[];
+ const mob=new Float32Array(N),cx=new Float32Array(N),cy=new Float32Array(N),dd=new Float32Array(N);
+ for(let i=0;i<N;i++){const p=r()<.7?at(vp,'s',r()*vp.len):at(vp,'t',lerp(vp.t0,vp.t1,r())),a=g(),b=g(),e=Math.min(3.2,-Math.log(1-r())),V=flow(sim,E0,p.x,p.y),u=Math.hypot(V.x,V.y),ux=u?V.x/u:0,uy=u?V.y/u:0,d=r()<.9?(.05+.1*u)*e:(.3+1.1*u)*e,l=a*(.16+.14*d);
+  cx[i]=p.x+ux*d-uy*l;cy[i]=p.y+uy*d+ux*l;if(!u){cx[i]+=a*.2;cy[i]+=b*.2}mob[i]=(r()<.35?1:.06)*Math.min(3,-Math.log(1-r()));
+  raft.push({k:0,i,x:p.x,y:p.y,te:p.t,s:p.s,a,b,ph:r(),q:r(),sl:r()<.3});voc.push({k:1,i,tb:g0?(g0.tb[gi(g0,p.x,p.y)]||0):0,x:p.x,y:p.y,te:p.t,s:p.s,pk:0,a:g(),b:g(),e:Math.min(3,-.62*Math.log((1-r())*(1-r()))),ph:r(),q:r(),sl:r()<.3,tr:r()<.4})}
+ sim.parts=voc.concat(raft);
+ // Verwehung und Alterung der Rafts, stufenweise mit dem Wetter jeder Stunde
+ const K=[vp.t0];for(let t=vp.t0;t<dE;){const m=(t-vp.t0)/6e4;t+=(m<60?5:m<360?15:m<4320?60:180)*6e4;K.push(t)}const nk=K.length,X=new Float32Array(nk*N),Y=new Float32Array(nk*N),A=new Float32Array(nk*N),ma=new Float32Array(N),we=new Float32Array(N),wm=new Float32Array(N);let wet=0;X.set(cx,0);Y.set(cy,0);
+ for(let j=1;j<nk;j++){const E=env(sim,(K[j-1]+K[j])/2),dh=(K[j]-K[j-1])/36e5,x=E.x;wet=Math.max(wet*Math.exp(-dh/5),x.rain>.1?1:x.rh>93?.6:0);const wf=1-.9*wet,gf=x.ws>1?clamp(x.gust/x.ws,1,3):1.5,hr=new Date(K[j]).getHours(),day=hr>5&&hr<22,TB=[0,1].map(z=>[0,1/3,2/3,1].map(q=>dh*60*decS(x,surfT(x,z,q),q,E.us))),ws=Math.max(0,x.rain-1)*dh;
+  for(let i=0;i<N;i++){const n=g();if(raft[i].te>K[j])continue;const V=flow(sim,E,cx[i],cy[i]),f=V.f,se=f&fS?1:0,u=Math.hypot(V.x,V.y),tr=f&fT&&day?1.4:0,ex=Math.max(u*gf,tr*1.8)-1.6,c0=sim.g?gi(sim.g,cx[i],cy[i]):-1;ma[i]+=TB[se][c0<0?0:Math.round(sim.g.sh[c0]*3)]+ws*(se?137:25);
+   if(ex>0&&!(f&fW)){if(ex>wm[i]*1.2){we[i]*=.3;wm[i]=ex}we[i]+=dh*wf;let d=VW*Math.pow(ex,2.2)*wf*mob[i]*(se?1.2:1)*Math.exp(-dd[i]/90)*dh/(1+we[i]);const an=n*(tr?1.2:.45)+raft[i].b*.25,ca=Math.cos(an),sa=Math.sin(an),vx=u>.02?(V.x*ca-V.y*sa)/u:ca,vy=u>.02?(V.x*sa+V.y*ca)/u:sa;dd[i]+=d;
+    if(c0<0){cx[i]+=vx*d;cy[i]+=vy*d}else{const c=sim.g.c,F=sim.g.F,inB=F[c0]&fB;while(d>0){const q=Math.min(d,c*.8),nx=cx[i]+vx*q,ny=cy[i]+vy*q,k=gi(sim.g,nx,ny);if(k>=0&&!inB&&F[k]&fB){dd[i]+=70;break}cx[i]=nx;cy[i]=ny;d-=q;if(k>=0&&F[k]&(fH|fW|fF)&&g()>(F[k]&fF?1:-.3)){dd[i]+=F[k]&fW?500:90;break}}}}
+   if(x.rain>2){const q=(se?1.6:.4)*x.rain*dh,nx=cx[i]-V.gx*q,ny=cy[i]-V.gy*q,k=sim.g?gi(sim.g,nx,ny):-1;if(!(k>=0&&sim.g.F[k]&fB)){cx[i]=nx;cy[i]=ny}}}
+  X.set(cx,j*N);Y.set(cy,j*N);A.set(ma,j*N)}
+ Object.assign(sim,{K,X,Y,A,cx:new Float32Array(N),cy:new Float32Array(N),tx:new Float32Array(N*6),ty:new Float32Array(N*6),al:new Float32Array(N),av:new Float32Array(N),ct:null});return sim}
+const kAt=(sim,t)=>{const K=sim.K;let a=0,b=K.length-1;if(t<=K[0])return[0,0];if(t>=K[b])return[b-1,1];while(b-a>1){const m=a+b>>1;K[m]<=t?a=m:b=m}return[a,(t-K[a])/(K[b]-K[a])]};
+const rest=(sim,t)=>{partState(sim,t,0);return sim.rest};
+const tauOf=E=>TAU*(1+5*E.stab)*(1-.25*clamp(E.Q,0,1))/(1+.4*E.x.rain);
+/* 0 = Richtung verlässlich, 1 = Richtung wechselt stark. Schwachwind heisst unter 1.5 m/s am Boden */
+const warmDry=x=>.6*clamp((x.T-8)/20,0,1)+.4*clamp((75-x.rh)/45,0,1);
+const meander=(sim,E)=>clamp((1.6-E.us)/1.2,0,1);
+function partState(sim,t,vt){const N=sim.N;if(sim.ct!==t){sim.ct=t;const[a,f]=kAt(sim,t),i0=a*N,i1=i0+N,E=sim.E=env(sim,t),h=tauOf(E)*(1+.7*warmDry(E.x))/5,G=sim.g,AV=[0,1].map(z=>[0,1/3,2/3,1].map(q=>availF(E.x,surfT(E.x,z,q))));let sm=0,sv=0,n=0;const mea=.2+1.1*meander(sim,E);if(!sim.mn){const z=rng(4711);sim.mn=Float32Array.from({length:N},()=>(z()+z()+z()+z()-2)*1.7)}
+  for(let i=0;i<N;i++){const x=sim.cx[i]=lerp(sim.X[i0+i],sim.X[i1+i],f),y=sim.cy[i]=lerp(sim.Y[i0+i],sim.Y[i1+i],f),te=sim.parts[i+N].te,q=actOf(lerp(sim.A[i0+i],sim.A[i1+i],f),Math.max(0,t-te)/6e4),k=G?gi(G,x,y):-1,v=sim.av[i]=AV[k>=0&&G.F[k]&fS?1:0][k<0?0:Math.round(G.sh[k]*3)];sim.al[i]=Math.pow(q,.45);if(te<=t){sm+=q;sv+=v;n++}}
+  sim.rest=n?sm/n:1;sim.avail=n?sv/n:1;
+  for(let i=0;i<N;i++){const p=sim.parts[i];if(p.te>t)continue;let x=p.tr?p.x:sim.cx[i],y=p.tr?p.y:sim.cy[i];const o=i*6,k0=G?gi(G,x,y):-1,inB=k0>=0&&G.F[k0]&fB;sim.tx[o]=x;sim.ty[o]=y;const mr=mea*sim.mn[i],mc=Math.cos(mr),ms=Math.sin(mr);for(let m=1;m<6;m++){const V=flow(sim,E,x,y),vx=(V.x*mc-V.y*ms)*h*p.e,vy=(V.x*ms+V.y*mc)*h*p.e,nx=x+vx,ny=y+vy;if(G&&!inB){const k=gi(G,nx,ny);if(!(k>=0&&G.F[k]&fB)){x=nx;y=ny}}else{x=nx;y=ny}sim.tx[o+m]=x;sim.ty[o+m]=y}}}
+ return{sim,t,vt,x:sim.E.x,em:.65+.15*clamp(sim.E.us/3,0,1),wd:1+1.6*warmDry(sim.E.x),cal:(.35+Math.min(4,(1+3*sim.E.stab)*.8))*(1+1.6*warmDry(sim.E.x)),wob:.12*Math.sin(vt*.5)+.07*Math.sin(vt*1.7),gu:1+.12*Math.sin(vt*.9)+.07*Math.sin(vt*2.3+1)}}
+const pout={x:0,y:0,z:0,a:0};
+/* Stärke des Geruchspakets: Teilchen vom gleichen Ort und Moment gehören zusammen */
+function pkOf(p){if(!p.pk){const v=Math.sin(Math.floor(p.s/5)*127.1+Math.floor(p.ph*7)*311.7)*43758.5453,q=v-Math.floor(v);p.pk=q||1e-6}return p.pk}
+function partPos(p,c){ // Ort und Deckkraft eines Teilchens zum Zeitpunkt t
+ if(p.te>c.t)return null;const m=c.sim,ac=m.al[p.i];
+ if(!p.k){pout.x=m.cx[p.i];pout.y=m.cy[p.i];pout.z=.02;pout.a=ac;return pout}
+ const f=(p.ph+c.vt/7)%1,g=Math.min(4.999,Math.pow(f,.7)*5),j=g|0,u=g-j,o=p.i*6,X=m.tx,Y=m.ty;let x=lerp(X[o+j],X[o+j+1],u),y=lerp(Y[o+j],Y[o+j+1],u);const dx=x-X[o],dy=y-Y[o],d=Math.hypot(dx,dy)||1e-6,l=p.a*(.15+.16*d)*(1+p.tb)*c.wd+Math.sin(c.wob*8+p.ph*6)*.08*d;
+ pout.x=X[o]+dx*c.gu-dy/d*l+p.a*c.cal*f*.5;pout.y=Y[o]+dy*c.gu+dx/d*l+p.b*c.cal*f*.5;pout.z=.06+Math.abs(p.b)*Math.min(1.1,.12+.05*d);pout.a=ac*(.25+.75*m.av[p.i])*Math.pow(1-f,.35)*Math.min(1,f*8+.25)*(pkOf(p)<c.em*clamp((d-1)/9,0,1)?.08:1+.7*c.em*clamp((d-1)/9,0,1));return pout}
+/* Geruchsband: Mitte der Teilchenwolke entlang der Spur */
+function bandOf(sim,t){if(sim.bdT===t)return sim.bd;const C=partState(sim,t,2.5),L=sim.vp.len,n=Math.max(8,Math.min(110,Math.round(L/5))),BX=Array.from({length:n+1},()=>[]),BY=Array.from({length:n+1},()=>[]);for(const p of sim.parts){const q=partPos(p,C);if(!q||!p.k&&p.i%2)continue;const b=Math.round(p.s/L*n);BX[b].push(q.x);BY[b].push(q.y)}
+ const md=a=>a.length>3?a.sort((x,y)=>x-y)[a.length>>1]:null,P=[];for(let i=0;i<=n;i++){const x=md(BX[i]),y=md(BY[i]);if(x!=null)P.push({x,y,s:i})}const o=P.map((p,i)=>{const a=P[Math.max(0,i-1)],b=P[Math.min(P.length-1,i+1)];return{x:(a.x+2*p.x+b.x)/4,y:(a.y+2*p.y+b.y)/4,s:i,t:i}});sim.bdT=t;return sim.bd=o.length>1?{P:o}:null}
+/* Günstigste und schwierigste Stunde der nächsten 24 Stunden, nach Verfügbarkeit am Boden */
+function bestHour(sim,t){const G=sim.g;let se=0,sh=0,n=0;for(let i=0;i<=60;i++){const p=at(sim.vp,'s',sim.vp.len*i/60),k=G?gi(G,p.x,p.y):-1;if(k>=0){se+=G.F[k]&fS?1:0;sh+=G.sh[k]}n++}se/=n;sh/=n;const end=sim.w.h[sim.w.h.length-1].t,L=[];for(let h=0;h<=24;h++){const q=t+h*36e5;if(q>end+36e5)break;const x=wxAt(sim.w,q);L.push({t:q,v:se*availF(x,surfT(x,1,sh))+(1-se)*availF(x,surfT(x,0,sh))})}if(L.length<6)return null;const b=L.reduce((a,q)=>q.v>a.v+.02?q:a),w=L.reduce((a,q)=>q.v<a.v-.02?q:a);return b.v-w.v>.12?{b,w}:null}
+/* Stellen, an denen sich Geruch staut, abreisst oder mischt */
+function spots(sim,t){const G=sim.g,E=env(sim,t),O=[],L=sim.vp.len,st=Math.max(3,L/400);let run={},pl=null;const add=(s,k,m)=>{const p=at(sim.vp,'s',s);if(!O.some(o=>o.k===k&&Math.abs(o.s-s)<25))O.push({s,k,m,x:p.x,y:p.y})};
+ if(G)for(const[x,y,a]of G.X.j){const q=distTo(sim.vp,x,y);if(q.d<12)add(q.s,'k',`Kreuzung oder Einmündung (${a} Arme): Luft aus mehreren Richtungen, Geruch mischt sich.`)}
+ for(let s=0;s<=L;s+=st){const p=at(sim.vp,'s',s),V=flow(sim,E,p.x,p.y),c={};if(G){const u=Math.hypot(E.x.ux,E.x.uy);if(E.x.ws>6&&u)for(let d=2;d<=6;d+=2){const k=gi(G,p.x+E.x.ux*d,p.y+E.x.uy*d);if(k>=0&&G.F[k]&(fH|fB)){c.w=G.F[k]&fB?'Hauswand':'Hecke oder Mauer';break}}
+   if(E.x.ws>8){if(pl&&pl.l<.55&&V.l>.85&&s-pl.s<14)add(s,'e','Windkante: Hier endet der Windschutz, der Wind reisst den Geruch mit. Er liegt erst Meter weiter.');if(V.l<.55)pl={l:V.l,s}}
+   const k=gi(G,p.x,p.y);if(k>=0){if(G.F[k]&fS&&surfT(E.x,1,G.sh[k])>38)c.h=1;if(G.F[k]&fT)c.v=1}}
+  if(V.h>.5&&E.stab>.15)c.t=1;
+  for(const[k,len,m]of[['w',8,x=>`${x} auf der Windseite des Bandes fängt Geruch.`],['h',15,()=>'Heisser Belag: Geruch zerfällt rasch und steigt mit der Warmluft auf.'],['v',5,()=>'Strasse mit Verkehr: Fahrzeuge verwirbeln und verschleppen Geruch.'],['t',10,()=>'Senke: Kaltluft und Geruch sammeln sich.']]){if(c[k]){run[k]=run[k]||{s,x:c[k]};if(s-run[k].s>=len&&!run[k].d){run[k].d=1;add(run[k].s,k,m(run[k].x))}}else run[k]=null}}
+ return O.sort((a,b)=>a.s-b.s).slice(0,12)}
+/* Hangwind entlang der Spur: mittlere Richtung und grösste Geschwindigkeit */
+function thermal(sim,t){const E=env(sim,t);let x=0,y=0,mx=0,h=0;for(let i=0;i<=40;i++){const p=at(sim.vp,'s',sim.vp.len*i/40),V=flow(sim,E,p.x,p.y),n=Math.hypot(V.gx,V.gy)||1;x+=V.gx/n*V.th;y+=V.gy/n*V.th;mx=Math.max(mx,Math.abs(V.th));h+=V.h}return{E,max:mx,up:E.Q>0,to:Math.hypot(x,y)/41>.03?TO[dirI(Math.atan2(x,y)/D)]:'',hollow:h/41}}
+function stats(sim,t){const c=partState(sim,t,0),V=[],W=[];for(let i=0;i<sim.N;i+=Math.ceil(sim.N/260)){for(const[p,L]of[[sim.parts[i],V],[sim.parts[i+sim.N],W]]){const q=partPos(p,c);if(q)L.push(distTo(sim.vp,q.x,q.y).d)}}const P=L=>L.sort((a,b)=>a-b)[Math.floor(L.length*.85)]||0;return{x:c.x,voc:P(V),raft:P(W),rest:rest(sim,t),avail:sim.avail,ts:surfT(c.x,1,0),th:thermal(sim,t)}}
+function dogStats(sim){const x=wxAt(sim.w,sim.dS),o={};let n=0,sum=0,mx=0,lee=0,off=0;const L=sim.dog.len,k=Math.min(400,Math.max(30,Math.round(L/2)));for(let i=0;i<=k;i++){const p=at(sim.dog,'s',L*i/k),q=distTo(sim.vp,p.x,p.y);n++;sum+=q.d;mx=Math.max(mx,q.d);if(q.d>1.5){off++;if(q.v[0]*x.ux+q.v[1]*x.uy>0)lee++}}const bd=bandOf(sim,sim.dS);if(bd){let nb=0,m2=0;for(let i=0;i<=k;i++){const p=at(sim.dog,'s',L*i/k),a=distTo(sim.vp,p.x,p.y).d,b=distTo(bd,p.x,p.y).d;m2+=b;if(b<a)nb++}o.band=m2/(k+1);o.near=nb/(k+1)}o.mean=sum/n;o.max=mx;o.lee=off?lee/off:null;return o}
+/* Daten nachladen: Wetter stündlich frisch, solange kein Hund gelaufen ist. Danach bleibt der Stand eingefroren. */
+async function ensureWx(T,end){const W=T.wx;if(W?.src==='hand')return false;const h=W?.h,n=Date.now(),lim=Math.min(end,n+FCMAX);if(h?.length&&h[0].uv!==undefined&&h[0].t<=T.start+36e5&&h[h.length-1].t>=lim-36e5&&(T.final&&W.got>=lim||W.got>=lim||n-W.got<36e5))return false;T.wx=await fetchWeather(T.vp.pts[0][0],T.vp.pts[0][1],T.start,lim);return true}
+async function ensureDEM(T){if(T.dem)return false;T.dem=await loadDEM(T.vp.pts);return true}
+const dogT0=T=>T.dogTrk?.pts[0][2]!=null&&!T.dogTrk.rel?T.dogTrk.pts[0][2]:T.start+(T.age??10)*6e4,dogT1=T=>{const q=T.dogTrk.pts.at(-1)[2];return q!=null&&!T.dogTrk.rel?q:dogT0(T)+36e5};
+async function ensureOSM(T){if(T.osm)return false;T.osm=await loadOSM(T.vp.pts);return true}
+async function ensureSt(T){if(T.st&&(T.final||Date.now()-T.st.got<36e5)&&(!T.final||T.st.got>=T.final.t))return false;const q=await loadStation(T);if(!q)return false;T.st=q;return true}
+async function finalize(T){T.age=+((dogT0(T)-T.start)/6e4).toFixed(2);T.final=null;await ensureWx(T,dogT1(T)+6e4);T.final={t:dogT0(T),at:Date.now(),model:VERSION}}
+
+/* ---------- Kartenbild ---------- */
+const SW='https://wmts.geo.admin.ch/1.0.0/';
+/* Name, Adresse, Quelle, grösste Zoomstufe, helle Karte */
+const LAY={dunkel:['Dunkles Raster',null,'',20,0],
+ luft:['Luftbild Schweiz',(z,x,y)=>`${SW}ch.swisstopo.swissimage/default/current/3857/${z}/${x}/${y}.jpeg`,'© swisstopo',19,0],
+ landes:['Landeskarte Schweiz',(z,x,y)=>`${SW}ch.swisstopo.pixelkarte-farbe/default/current/3857/${z}/${x}/${y}.jpeg`,'© swisstopo',18,1],
+ bergfex:['bergfex',(z,x,y)=>`https://tiles.bergfex.at/styles/bergfex-osm/${z}/${x}/${y}.jpg`,'© bergfex, © OpenStreetMap-Mitwirkende',17,1],
+ osm:['OpenStreetMap',(z,x,y)=>`https://tile.openstreetmap.org/${z}/${x}/${y}.png`,'© OpenStreetMap-Mitwirkende',19,1]};
+const HANG=(z,x,y)=>`https://tiles.bergfex.at/data/europe-slope-11-15/${z}/${x}/${y}.png`;
+const PREF={hang:false,layer:'dunkel',layerV:'luft',dim:true,flow:false,band:true,spots:true};try{Object.assign(PREF,JSON.parse(localStorage.getItem('gs_karte')||'{}'))}catch(e){}
+for(const k of['layer','layerV'])if(!LAY[PREF[k]])PREF[k]=k==='layer'?'dunkel':'luft';
+const setPref=(k,v)=>{PREF[k]=v;for(const[q,t]of tiles)if(t.bad)tiles.delete(q);try{localStorage.setItem('gs_karte',JSON.stringify(PREF))}catch(e){}};
+const mapState=l=>{if(l==='dunkel')return PREF.hang?mapState('hang'):'';const nm=l==='hang'?'Hangneigung':LAY[l][0];let ok=0,bad=0;for(const[k,t]of tiles)if(k.startsWith(l)){t.ok?ok++:t.bad&&bad++}return bad&&!ok?`${nm} ist hier nicht verfügbar. Internet prüfen${l==='hang'?'':' oder andere Karte wählen'}.`:l!=='hang'&&PREF.hang?mapState('hang'):''};
+const tiles=new Map();let tileCb=()=>{};
+function tile(l,z,x,y){const k=l+z+'/'+x+'/'+y;let t=tiles.get(k);if(!t){if(tiles.size>350)for(const q of[...tiles.keys()].slice(0,120))tiles.delete(q);
+ t=new Image();t.crossOrigin='anonymous';t.onload=()=>{t.ok=1;tileCb()};t.onerror=()=>{t.bad=1;tileCb()};t.src=(l==='hang'?HANG:LAY[l][1])(z,x,y);tiles.set(k,t)}return t}
+function bounds(sim,t=sim.tB){if(sim.bb&&sim.bbt===t)return sim.bb;let a=1e9,b=1e9,c=-1e9,d=-1e9;for(const tr of[sim.vp,sim.dog])if(tr)for(const p of tr.P){a=Math.min(a,p.x);b=Math.min(b,p.y);c=Math.max(c,p.x);d=Math.max(d,p.y)}
+ if(sim.w){const C=partState(sim,Math.max(t,sim.vp.t1),0),X=[],Y=[];for(let i=0;i<sim.parts.length;i+=5){const p=partPos(sim.parts[i],C);if(p){X.push(p.x);Y.push(p.y)}}X.sort((q,w)=>q-w);Y.sort((q,w)=>q-w);const n=X.length;if(n){const l=Math.floor(n*.02),h=Math.floor(n*.98);a=Math.min(a,X[l]);c=Math.max(c,X[h]);b=Math.min(b,Y[l]);d=Math.max(d,Y[h])}}
+ sim.bbt=t;return sim.bb=[a,b,c,d]}
+function fit(sim,w,h,m=.14,t){const b=bounds(sim,t),W=Math.max(12,b[2]-b[0]),H=Math.max(12,b[3]-b[1]);return{cx:(b[0]+b[2])/2,cy:(b[1]+b[3])/2,k:Math.min(w*(1-2*m)/W,h*(1-2*m)/H)}}
+const LV=6,fill=['255,104,24','238,224,52'].map(c=>Array.from({length:LV+1},(_,i)=>`rgba(${c},${(.22+.78*i/LV).toFixed(2)})`));
+function niceStep(k){for(const s of[1,2,5,10,20,50,100,200,500,1000,2000])if(s*k>=44)return s;return 5000}
+/* Hangneigung: graue Flächen der Kachel ausblenden, nur die steilen Farben bleiben */
+function steep(im){if(im.st!==undefined)return im.st;try{const k=document.createElement('canvas');k.width=im.width;k.height=im.height;const q=k.getContext('2d',{willReadFrequently:true});q.drawImage(im,0,0);const g=q.getImageData(0,0,k.width,k.height),d=g.data;for(let i=0;i<d.length;i+=4)if(Math.max(d[i],d[i+1],d[i+2])-Math.min(d[i],d[i+1],d[i+2])<40)d[i+3]=0;q.putImageData(g,0,0);im.st=k}catch(e){im.st=null}return im.st}
+function drawHang(c,sim,V,x0,y0,w,h,px,X,Y){const cs=Math.cos(sim.o[0]*D);let z=clamp(Math.round(Math.log2(V.k/px*1.4*156543.03392*cs)),11,15),s0;for(;;){s0=256*156543.03392*cs/2**z;if((w/V.k/s0+2)*(h/V.k/s0+2)<40||z<12)break;z--}
+ const n=2**z,wx=(sim.o[1]+180)/360*n,wy=(1-Math.asinh(Math.tan(sim.o[0]*D))/Math.PI)/2*n,L=V.cx-w/2/V.k,E=V.cx+w/2/V.k,T=V.cy+h/2/V.k,B=V.cy-h/2/V.k;c.save();c.globalAlpha=.5;for(let tx=Math.floor(wx+L/s0);tx<=wx+E/s0;tx++)for(let ty=Math.floor(wy-T/s0);ty<=wy-B/s0;ty++){if(ty<0||ty>=n)continue;const im=tile('hang',z,((tx%n)+n)%n,ty),k=im.ok&&steep(im);if(k)c.drawImage(k,X((tx-wx)*s0),Y(-(ty-wy)*s0),s0*V.k,s0*V.k)}c.restore()}
+/* zeichnet Karte in das Rechteck x0,y0,w,h (Pixel) */
+function drawMap(c,sim,V,x0,y0,w,h,t,vt,o={}){
+ const px=o.px||1,X=x=>x0+w/2+(x-V.cx)*V.k,Y=y=>y0+h/2-(y-V.cy)*V.k;
+ c.save();c.beginPath();c.rect(x0,y0,w,h);c.clip();c.fillStyle='#0b1720';c.fillRect(x0,y0,w,h);
+ const lay=LAY[o.layer]||LAY.dunkel;
+ if(lay[1]){const cs=Math.cos(sim.o[0]*D);let z=clamp(Math.round(Math.log2(V.k/px*1.4*156543.03392*cs)),3,lay[3]);let res,s0;
+  for(;;){res=156543.03392*cs/2**z;s0=256*res;if((w/V.k/s0+2)*(h/V.k/s0+2)<70||z<4)break;z--}
+  const n=2**z,wx=(sim.o[1]+180)/360*n,wy=(1-Math.asinh(Math.tan(sim.o[0]*D))/Math.PI)/2*n,L=V.cx-w/2/V.k,Rr=V.cx+w/2/V.k,Tt=V.cy+h/2/V.k,B=V.cy-h/2/V.k;
+  for(let tx=Math.floor(wx+L/s0);tx<=wx+Rr/s0;tx++)for(let ty=Math.floor(wy-Tt/s0);ty<=wy-B/s0;ty++){if(ty<0||ty>=n)continue;const X0=((tx%n)+n)%n,im=tile(o.layer,z,X0,ty),dx=X((tx-wx)*s0),dy=Y(-(ty-wy)*s0),q=s0*V.k+.6;if(im.ok){c.drawImage(im,dx,dy,q,q);continue}
+   for(let u=1;u<4;u++){const f=2**u,pt=tiles.get(o.layer+(z-u)+'/'+(X0>>u)+'/'+(ty>>u));if(pt?.ok){const w0=pt.width/f;c.drawImage(pt,X0%f*w0,ty%f*w0,w0,w0,dx,dy,q,q);break}}}
+  if(PREF.dim){c.fillStyle=lay[4]?'rgba(9,20,28,.5)':'rgba(9,20,28,.3)';c.fillRect(x0,y0,w,h)}}
+ const st=niceStep(V.k/px);
+ if(!lay[1]){c.strokeStyle='#12232d';c.lineWidth=px;c.beginPath();const L=V.cx-w/2/V.k,B=V.cy-h/2/V.k;for(let g=Math.ceil(L/st)*st;X(g)<x0+w;g+=st){c.moveTo(X(g),y0);c.lineTo(X(g),y0+h)}for(let g=Math.ceil(B/st)*st;Y(g)>y0;g+=st){c.moveTo(x0,Y(g));c.lineTo(x0+w,Y(g))}c.stroke();c.fillStyle='#3b5360';for(let g=Math.ceil(L/st)*st;X(g)<x0+w;g+=st)for(let q=Math.ceil(B/st)*st;Y(q)>y0;q+=st)c.fillRect(X(g)-px*.8,Y(q)-px*.8,1.6*px,1.6*px)}
+ if(PREF.hang&&!o.inset)drawHang(c,sim,V,x0,y0,w,h,px,X,Y);
+ const line=(tr,k0,lim,col,lw,dash)=>{c.strokeStyle=col;c.lineWidth=lw*px;c.lineJoin=c.lineCap='round';c.setLineDash(dash?[4*px,5*px]:[]);c.beginPath();let on=0,l=null;for(const p of tr.P){if(p[k0]>lim)break;if(!on)c.moveTo(X(p.x),Y(p.y));else if(tr===sim.dog)c.quadraticCurveTo(X(l.x),Y(l.y),X((l.x+p.x)/2),Y((l.y+p.y)/2));else c.lineTo(X(p.x),Y(p.y));on=1;l=p}if(l)c.lineTo(X(l.x),Y(l.y));const e=at(tr,k0,Math.min(lim,tr.P[tr.P.length-1][k0]));if(lim>=tr.P[0][k0]){c.lineTo(X(e.x),Y(e.y));c.stroke()}c.setLineDash([]);return e};
+ if(sim.g&&!lay[1]&&!o.inset){c.fillStyle='#152833';c.strokeStyle='#24404e';c.lineWidth=px;for(const P of sim.g.X.b){c.beginPath();for(let i=0;i<P.length;i+=2)i?c.lineTo(X(P[i]/10),Y(P[i+1]/10)):c.moveTo(X(P[0]/10),Y(P[1]/10));c.closePath();c.fill();c.stroke()}c.strokeStyle='#1f4a35';c.lineWidth=2*px;for(const P of sim.g.X.h){c.beginPath();for(let i=0;i<P.length;i+=2)i?c.lineTo(X(P[i]/10),Y(P[i+1]/10)):c.moveTo(X(P[0]/10),Y(P[1]/10));c.stroke()}}
+ if(o.vp!==false)line(sim.vp,'t',t,'rgba(255,96,20,.9)',1.6);
+ if(sim.w&&o.parts!==false){const C=partState(sim,t,vt),sz=[2*px,1.5*px],stp=o.thin||1;let cur='';for(let i=0;i<sim.parts.length;i+=stp){const q=sim.parts[i];if(o.kind&&o.kind[q.k]===false)continue;const p=partPos(q,C);if(!p||p.a<.03)continue;const a=X(p.x),b=Y(p.y);if(a<x0||b<y0||a>x0+w||b>y0+h)continue;const f=fill[q.k][Math.round(p.a*LV)];if(f!==cur)c.fillStyle=cur=f;c.fillRect(a,b,sz[q.k],sz[q.k])}}
+ if(sim.w&&o.parts!==false)for(const q of sim.halts)if(t>q.t){const a=X(q.x),b=Y(q.y),R0=(o.inset?5:8)*px,g=c.createRadialGradient(a,b,0,a,b,R0);g.addColorStop(0,'rgba(255,244,150,1)');g.addColorStop(.35,'rgba(255,214,40,.95)');g.addColorStop(1,'rgba(255,170,20,0)');c.fillStyle=g;c.beginPath();c.arc(a,b,R0,0,7);c.fill()}
+ if(o.band&&sim.w&&t>=sim.vp.t1){const b=bandOf(sim,t);if(b){const dr=(k,w,d)=>{c.strokeStyle=k;c.lineWidth=w*px;c.setLineDash(d?[7*px,5*px]:[]);c.lineJoin='round';c.beginPath();b.P.forEach((p,i)=>i?c.lineTo(X(p.x),Y(p.y)):c.moveTo(X(p.x),Y(p.y)));c.stroke();c.setLineDash([])};dr('rgba(11,23,32,.55)',4);dr('#fff6c2',1.8,1)}}
+ if(o.flow&&sim.w){const E=env(sim,t),G=46*px;c.strokeStyle='rgba(146,230,214,.6)';c.lineWidth=1.3*px;for(let a=x0+G/2;a<x0+w;a+=G)for(let b=y0+G/2;b<y0+h;b+=G){const F=flow(sim,E,V.cx+(a-x0-w/2)/V.k,V.cy-(b-y0-h/2)/V.k),q=Math.hypot(F.x,F.y);if(q<.03)continue;const L=clamp(6+q*9,7,32)*px,ux=F.x/q,uy=-F.y/q,ex=a+ux*L/2,ey=b+uy*L/2;c.beginPath();c.moveTo(a-ux*L/2,b-uy*L/2);c.lineTo(ex,ey);c.moveTo(ex-(ux*.8-uy*.5)*5*px,ey-(uy*.8+ux*.5)*5*px);c.lineTo(ex,ey);c.lineTo(ex-(ux*.8+uy*.5)*5*px,ey-(uy*.8-ux*.5)*5*px);c.stroke()}}
+ c.font=`${13*px}px "Segoe UI",Roboto,system-ui,sans-serif`;c.textBaseline='middle';
+ const txt=(s,a,b,al='left',col='#fff')=>{c.textAlign=al;c.lineWidth=3*px;c.strokeStyle='rgba(7,20,27,.85)';c.strokeText(s,a,b);c.fillStyle=col;c.fillText(s,a,b)};
+ if(o.labels!==false){const P=sim.vp.P,A=P[0],Z=P[P.length-1],lab=(s,p)=>{const l=X(p.x)>x0+w*.8;txt(s,X(p.x)+(l?-10:10)*px,Y(p.y)+12*px,l?'right':'left')};if(o.ends!==false){lab('Start',A);if(t>=sim.vp.t1)lab('Ende',Z)}
+  if(o.sp)o.sp.forEach((q,i)=>{const a=X(q.x),b=Y(q.y);c.fillStyle='#fff';c.strokeStyle='#0b1720';c.lineWidth=2*px;c.beginPath();c.arc(a,b,8.5*px,0,7);c.fill();c.stroke();c.fillStyle='#0b1720';c.textAlign='center';c.font=`600 ${11.5*px}px "Segoe UI",Roboto,system-ui,sans-serif`;c.fillText(i+1,a,b+.5*px)});c.font=`${13*px}px "Segoe UI",Roboto,system-ui,sans-serif`;
+  for(const q of sim.halts)if((o.inset||V.k/px>1.2)&&Math.hypot(q.x-A.x,q.y-A.y)>4&&Math.hypot(q.x-Z.x,q.y-Z.y)>4){const a=X(q.x),b=Y(q.y),L=a-x0<(o.inset?98:130)*px?1:-1;c.strokeStyle='#ffd27a';c.lineWidth=px;c.beginPath();c.moveTo(a+L*8*px,b);c.lineTo(a+L*22*px,b);c.stroke();txt(haltT(q),a+L*26*px,b,L>0?'left':'right','#ffd9a0')}}
+ if(sim.dog&&t>=sim.dog.t0){line(sim.dog,'t',t,'rgba(4,30,36,.8)',4.5);const e=line(sim.dog,'t',t,'#22dcec',2.4);c.fillStyle='#22dcec';c.strokeStyle='#dffcff';c.lineWidth=1.8*px;c.beginPath();c.arc(X(e.x),Y(e.y),5.5*px,0,7);c.fill();c.stroke()}
+ else if(t<sim.vp.t1){const e=at(sim.vp,'t',t);c.fillStyle='#ff6f1f';c.strokeStyle='#fff';c.lineWidth=1.5*px;c.beginPath();c.arc(X(e.x),Y(e.y),5.5*px,0,7);c.fill();c.stroke()}
+ if(o.scale!==false){const L=st*V.k,a=x0+14*px,b=y0+h-16*px;c.strokeStyle='#fff';c.lineWidth=1.5*px;c.beginPath();c.moveTo(a,b-5*px);c.lineTo(a,b);c.lineTo(a+L,b);c.lineTo(a+L,b-5*px);c.stroke();txt(st>=1000?st/1000+' km':st+' m',a+L/2,b-13*px,'center')}
+ if(o.north!==false){const a=x0+w-22*px,b=y0+30*px;txt('N',a,b-16*px,'center');c.fillStyle='#fff';c.beginPath();c.moveTo(a,b-7*px);c.lineTo(a+7*px,b+12*px);c.lineTo(a,b+7*px);c.lineTo(a-7*px,b+12*px);c.fill();
+  if(sim.w&&o.wind!==false){const x=wxAt(sim.w,t);arrow(c,a,b+38*px,Math.atan2(x.ux,x.uy),13*px,'#92e6d6',px)}}
+ const cr=[lay[2],PREF.hang&&!o.inset&&o.layer!=='bergfex'?'Hangneigung: © bergfex':''].filter(Boolean).join(', ');if(cr){c.font=`${11*px}px system-ui,sans-serif`;txt(cr,x0+w-6*px,y0+h-9*px,'right')}
+ c.restore()}
+const haltT=q=>`Halt · ${q.d<100?Math.round(q.d)+' s':fDur(q.d/60)}`;
+function arrow(c,x,y,a,r,col,px){c.save();c.translate(x,y);c.rotate(a);c.strokeStyle=c.fillStyle=col;c.lineWidth=2.4*px;c.beginPath();c.moveTo(0,r);c.lineTo(0,-r*.4);c.stroke();c.beginPath();c.moveTo(0,-r);c.lineTo(r*.5,-r*.2);c.lineTo(-r*.5,-r*.2);c.fill();c.restore()}
+
+/* Zeitraffer: Spur legen, liegen lassen, danach Hund oder Prognose */
+const PLAY=42;
+function uToT(sim,u){const a=sim.vp.t0,b=Math.min(sim.vp.t1,sim.dS),c=sim.dS,d=sim.dE;if(!sim.final)return u<.12?lerp(a,b,u/.12):lerp(b,c,Math.pow((u-.12)/.88,1.7));const L=c-b>36e5?[.12,.6]:[.3,.42];if(u<L[0])return lerp(a,b,u/L[0]);if(u<L[1])return lerp(b,c,(u-L[0])/(L[1]-L[0]));return lerp(c,d,(u-L[1])/(1-L[1]))}
+const tToU=(sim,t)=>{let a=0,b=1;for(let i=0;i<30;i++){const m=(a+b)/2;uToT(sim,m)<t?a=m:b=m}return(a+b)/2};
+const phase=(sim,t)=>t<sim.vp.t1?'Versteckperson legt die Spur':sim.final?(t>=sim.dS?'Schlussergebnis, Hund auf der Spur':'Spur liegt'):t>Date.now()+9e4?'Prognose':t<Date.now()-3*6e4?'Rückblick':'Aktueller Stand';
+const thText=(h,sh)=>h.max<.08?(sh?'Kaum Hangwind':'Kaum Hangwind an dieser Spur.'):h.up?(sh?`Aufwind bis ${h.max.toFixed(1)} m/s`:`Die Hänge sind erwärmt: Luft steigt hangaufwärts${h.to?' nach '+h.to:''}, bis ${h.max.toFixed(1)} m/s.`):(sh?`Kaltluft abwärts bis ${h.max.toFixed(1)} m/s`:`Die Hänge kühlen aus: Kaltluft fliesst hangabwärts${h.to?' nach '+h.to:''}, bis ${h.max.toFixed(1)} m/s.${h.hollow>.25?' In Senken sammelt sie sich.':''}`);
+
+/* ---------- Bildkarte für den Export (1280 x 720) ---------- */
+const avT=v=>v>.7?'gut':v>.4?'mittel':'gering',caps=s=>s.toUpperCase(),fPc=q=>q<.01?'unter 1 %':Math.round(q*100)+' %';
+function drawCard(c,W,H,T,sim,t,vt,layer){
+ const px=W/1280,L=520*px,l=58,q=462;c.fillStyle='#0b1720';c.fillRect(0,0,W,H);
+ const F=(s,w=400)=>c.font=`${w} ${s*px}px "Segoe UI",Roboto,system-ui,sans-serif`;c.textBaseline='alphabetic';
+ const tx=(s,x,y,col='#f5f8f9',al='left',mw)=>{c.fillStyle=col;c.textAlign=al;c.fillText(s,x*px,y*px,mw&&mw*px)},ln=y=>{c.fillStyle='#2f4652';c.fillRect(l*px,y*px,(q-l)*px,Math.max(1,px))},M='#b4c3ca';
+ drawMap(c,sim,sim.cardV||fit(sim,W-L,H),L,0,W-L,H,t,vt,{px:1.35*px,layer,wind:false,flow:PREF.flow,band:PREF.band,sp:sim.cardS});c.fillStyle='#22343f';c.fillRect(L,36*px,px,H-72*px);
+ F(44,600);tx(T.name||'Trail',l,86,'#fff','left',q-l);const sub=[dogName(T),T.handler,fDate(T.start)].filter(Boolean).join(' · ');F(15);tx(sub,l,109,M,'left',q-l);ln(122);
+ F(15);tx('SPURLÄNGE',l,161,M);tx(`GPX  /  ${T.vp.pts.length} Punkte`,q,161,M,'right');F(50,600);tx(fLen(sim.vp.len),l,222,'#ffb45f');ln(256);
+ F(20,600);[['Rafts','#ff8a3c'],['VOCs','#fbe780'],['Weg des Hundes','#22dcec']].forEach(([n,k,],i)=>{const y=308+i*46;c.fillStyle=c.strokeStyle=k;
+  if(i<2)[[2,3],[11,-3],[20,2],[29,-5],[36,3]].forEach(([a,b],j)=>{c.beginPath();c.arc((l+a)*px,(y-6+b)*px,(i?2.4:3.4)*px*(j%2?1:.85),0,7);c.fill()});
+  else{c.lineWidth=3*px;c.beginPath();c.moveTo(l*px,(y-6)*px);c.lineTo((l+40)*px,(y-6)*px);c.stroke();c.beginPath();c.arc((l+20)*px,(y-6)*px,5*px,0,7);c.fill();c.strokeStyle='#dffcff';c.lineWidth=1.5*px;c.stroke()}
+  tx(n,l+59,y,i<2?k:'#f5f8f9')});ln(452);
+ const x=wxAt(sim.w,t),d=dirI(x.wd);F(15);tx(caps(WINDN[d]),l,493,M);tx('TEMPERATUR',q,493,M,'right');F(30,600);tx(`${x.ws.toFixed(0)} km/h`,l,540,'#92e6d6');tx(`${x.T>0?'+':''}${x.T.toFixed(0)} °C`,q,540,'#fff','right');
+ F(17,600);const A=DIRS[d],B=DIRS[(d+4)%8];tx(A,l,590);tx(B,q,590,'#f5f8f9','right');const a=l*px+c.measureText(A).width+20*px,b=q*px-c.measureText(B).width-20*px,y=584*px;
+ c.strokeStyle='#5fa9a0';c.lineWidth=1.6*px;c.beginPath();c.moveTo(a,y);c.lineTo(b,y);c.stroke();c.strokeStyle='#e8fffa';c.lineWidth=2.6*px;for(let i=0;i<3;i++){const f=((vt*.12*clamp(x.ws/16,.3,2)+i/3)%1),h=a+(b-a-22*px)*f;c.beginPath();c.moveTo(h,y);c.lineTo(h+22*px,y);c.stroke()}
+ c.strokeStyle='#92e6d6';c.lineWidth=2*px;c.beginPath();c.moveTo(b-12*px,y-8*px);c.lineTo(b,y);c.lineTo(b-12*px,y+8*px);c.stroke();ln(623);
+ F(14);const pt=(s,y,R0)=>tx(s,R0?q:l,y,M,R0?'right':'left',s.length>34?300:215);tx('Stand '+fDT(t),l,648,'#f5f8f9');tx(t<sim.vp.t1?'Spur wird gelegt':sim.final?'Schlussergebnis':phase(sim,t),q,648,'#f5f8f9','right');pt(`Spuralter ${fDur(Math.max(0,(t-sim.vp.t0)/6e4))}`,670);pt(`Geruch noch ${fPc(rest(sim,t))}, am Boden ${avT(sim.avail)}`,670,1);pt(sim.dem?thText(thermal(sim,t),1):'ohne Gelände',692);pt(T.wx.src==='auto'?'Wetter: Open-Meteo.com':'Wetter: eigene Werte',692,1);pt('Simulation mit vereinfachten Annahmen',712)}
+
+/* ---------- Video-Aufnahme eines Canvas ---------- */
+function pickMime(){if(!window.MediaRecorder)return null;return['video/mp4;codecs=avc1.4d0028,mp4a.40.2','video/mp4;codecs=avc1,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(m=>MediaRecorder.isTypeSupported(m))||null}
+function recorder(cv,audio){const mime=pickMime();if(!mime||!cv.captureStream)throw Error('Dieser Browser kann keine Videos aufnehmen. Android: Chrome verwenden. iPhone: Safari aktualisieren.');
+ const st=cv.captureStream(30);if(audio)audio.getAudioTracks().forEach(t=>st.addTrack(t));const r=new MediaRecorder(st,{mimeType:mime,videoBitsPerSecond:9e6}),ch=[];r.ondataavailable=e=>e.data.size&&ch.push(e.data);r.start(1000);
+ return{stop:()=>new Promise(a=>{r.onstop=()=>a(new Blob(ch,{type:mime.split(';')[0]}));r.stop()})}}
+async function giveFile(blob,name){const f=new File([blob],name,{type:blob.type});
+ const touch=matchMedia('(pointer:coarse)').matches;if(touch&&navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]});return}catch(e){if(e.name==='AbortError')return}}
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),6e4)}
+const fname=s=>(s||'Trail').normalize('NFC').replace(/[^\p{L}\p{N} ._-]/gu,'').trim().replace(/\s+/g,'_').slice(0,60)||'Trail';
+const ext=b=>/mp4/.test(b.type)?'.mp4':'.webm';
+
+/* ---------- Oberfläche ---------- */
+const dogName=T=>S.dogs.find(d=>d.id===T.dogId)?.name||'';
+const LVL=['','sehr leicht','leicht','mittel','schwer','sehr schwer'];
+let stopView=()=>{};
+const TABS=[['trails','Trails'],['sim','Simulation'],['video','Video'],['dogs','Hunde'],['more','Mehr']];
+function go(v){stopView();stopView=()=>{};S.view=v;$('#nav').innerHTML=TABS.map(([k,n])=>`<button data-v="${k}" ${k===(v==='edit'?'trails':v==='help'?'more':v)?'aria-current="page"':''}>${n}</button>`).join('');scrollTo(0,0);VIEWS[v]()}
+$('#nav').onclick=e=>{const b=e.target.closest('[data-v]');if(b)go(b.dataset.v)};
+const cur=()=>S.trails.find(t=>t.id===S.cur);
+const need=(t)=>{$('#app').innerHTML=`<div class="stack"><h1>${t}</h1><p>Wähle zuerst einen Trail aus.</p><div><button class="pri" id="gt">Zu den Trails</button></div></div>`;$('#gt').onclick=()=>go('trails')};
+const VIEWS={};
+
+VIEWS.trails=()=>{
+ const L=S.trails.filter(t=>!S.filter||t.dogId===S.filter);
+ $('#app').innerHTML=`<div class="stack"><div class="row sp"><h1>Trails</h1><button class="pri" id="new">Neuer Trail</button></div>
+ ${!DB.ok||BK.state==='ask'||BK.state==='err'||S.trails.length&&BK.state!=='ok'&&(canDir()||BK.open)?backupBox():''}
+ ${S.dogs.length?`<label>Suchhund<select id="flt"><option value="">Alle Hunde</option>${S.dogs.map(d=>`<option value="${esc(d.id)}" ${d.id===S.filter?'selected':''}>${esc(d.name)}</option>`).join('')}</select></label>`:''}
+ ${L.map(t=>`<button class="trail" data-id="${esc(t.id)}"><span class="row sp"><b>${esc(t.name)}</b><span class="dots" aria-label="Schwierigkeit ${t.level} von 5">${'●'.repeat(t.level||0)}${'○'.repeat(5-(t.level||0))}</span></span><span class="mut">${esc([dogName(t),t.handler,fDate(t.start),t.place].filter(Boolean).join(' · '))}</span><br><span class="sm">${t.len?fLen(t.len):'kein Track'}, ${t.dogTrk?'Spuralter '+fDur(t.age??0):Date.now()<t.start?'noch nicht gelegt':'liegt seit '+fDur((Date.now()-t.start)/6e4)}${t.dogTrk?'':', Hund noch offen'}${t.wx?`, ${WINDN[dirI(wxAt(t.wx,t.start).wd)]} ${wxAt(t.wx,t.start).ws.toFixed(0)} km/h`:', Wetter fehlt'}${t.result?', '+esc(t.result):''}</span></button>`).join('')||'<div class="box stack"><p>Noch kein Trail gespeichert. Lade den GPX-Track der Versteckperson, den Rest holt die App.</p><div><button id="demo">Beispiel-Trail laden</button></div></div>'}${L.length?'<p class="sm mut">Zum Löschen lange auf einen Trail tippen.</p>':''}</div>`;
+ $('#new').onclick=()=>{S.edit=null;go('edit')};if($('#flt'))$('#flt').onchange=e=>{S.filter=e.target.value;go('trails')};
+ if($('#demo'))$('#demo').onclick=async()=>{const x=demo();await save('dogs',x.dog);await save('trails',x.trail);await load();S.cur=x.trail.id;go('sim')};
+ $('#app').querySelectorAll('[data-id]').forEach(b=>{let tm=0,x=0,y=0,held=false;const stop=()=>{clearTimeout(tm);b.classList.remove('hold')},fire=()=>{stop();if(held)return;held=true;navigator.vibrate?.(30);const T=S.trails.find(t=>t.id===b.dataset.id);if(T)delTrail(T).finally(()=>held=false)};
+  b.onpointerdown=e=>{if(e.button||!e.isPrimary)return;x=e.clientX;y=e.clientY;stop();b.classList.add('hold');tm=setTimeout(fire,600)};b.onpointermove=e=>{if(Math.hypot(e.clientX-x,e.clientY-y)>10)stop()};b.onpointerup=b.onpointercancel=b.onpointerleave=stop;b.oncontextmenu=e=>{e.preventDefault();fire()};
+  b.onclick=()=>{if(held)return;S.cur=b.dataset.id;go('sim')}})};
+
+VIEWS.edit=()=>{
+ const old=S.edit&&S.trails.find(t=>t.id===S.edit),T=old?structuredClone(old):{id:uid(),name:'',dogId:S.dogs[0]?.id||'',handler:S.dogs[0]?.handler||'',vpName:'',place:'',start:null,age:10,level:3,terrain:'locker',ground:'',result:'',notes:'',article:'',est:false,dem:null,osm:null,st:null,useSt:false,final:null,vp:null,dogTrk:null,wx:null};
+ const o=(l,v)=>l.map(([k,n])=>`<option value="${esc(k)}" ${k===v?'selected':''}>${esc(n)}</option>`).join('');
+ $('#app').innerHTML=`<form class="stack" id="f"><h1>${old?'Trail bearbeiten':'Neuer Trail'}</h1>
+ <div class="box stack"><h2>Tracks</h2><label>Track der Versteckperson (GPX)<input type="file" id="gv" accept=".gpx,application/gpx+xml,application/xml,text/xml,*/*"></label><p class="sm" id="iv"></p>
+ <label>Track des Hundes (GPX, erst nach der Suche)<input type="file" id="gd" accept=".gpx,application/gpx+xml,application/xml,text/xml,*/*"></label><p class="sm" id="id"></p><div id="dx" hidden><button type="button" id="dr">Hundetrack entfernen</button></div></div>
+ <div class="box stack"><h2>Ort und Zeit</h2><p class="note" id="au" role="status" hidden></p><div class="grid">
+ <label class="full">Ort<input id="place" value="${esc(T.place)}" placeholder="z. B. Herisau oder 9100" autocomplete="off"></label>
+ <label class="full">Spur gelegt am<input type="datetime-local" step="1" id="start" value="${toLocal(T.start)}"></label>
+ <label id="agL">Spuralter beim Hundestart (min)<input type="number" id="age" min="0" max="40320" step="any" inputmode="decimal" value="${+(T.age??10).toFixed(1)}"></label>
+ <label>Umgebung<select id="terrain">${o(Object.entries(TERR).map(([k,v])=>[k,v[0]]),T.terrain)}</select></label></div>
+ <div class="row"><button type="button" class="pri" id="wx">Wetter holen</button><span class="sm" id="wi" role="status"></span></div><div class="row" id="pl"></div>
+ <details id="man"><summary>Wetter von Hand eintragen</summary><div class="grid"><label>Temperatur (°C)<input type="number" step="any" id="mT"></label><label>Luftfeuchte (%)<input type="number" min="0" max="100" id="mH"></label><label>Wind (km/h)<input type="number" min="0" step="any" id="mW"></label><label>Wind kommt aus<select id="mD">${DIRS.map((d,i)=>`<option value="${i*45}">${d}</option>`).join('')}</select></label><label>Regen (mm/h)<input type="number" min="0" step="any" id="mR"></label><div style="align-self:end"><button type="button" id="mS">Übernehmen</button></div></div></details></div>
+ <div class="box stack"><h2>Angaben</h2><div class="grid"><label class="full">Name des Trails<input id="name" value="${esc(T.name)}" required></label>
+ <label>Suchhund<select id="dogId"><option value="">kein Hund</option>${o(S.dogs.map(d=>[d.id,d.name]),T.dogId)}<option value="+">Neuer Hund ...</option></select></label>
+ <label id="ndl" hidden>Name des neuen Hundes<input id="nd"></label>
+ <label>Hundeführer<input id="handler" value="${esc(T.handler)}"></label><label>Versteckperson<input id="vpName" value="${esc(T.vpName)}"></label>
+ <label>Schwierigkeit<select id="level">${[1,2,3,4,5].map(i=>`<option value="${i}" ${i==T.level?'selected':''}>${i} ${LVL[i]}</option>`).join('')}</select></label>
+ <label>Untergrund<input id="ground" value="${esc(T.ground)}" placeholder="z. B. Asphalt, Wiese"></label><label>Geruchsgegenstand<input id="article" value="${esc(T.article)}"></label>
+ <label>Ergebnis<select id="result">${o([['','offen'],['gefunden','gefunden'],['mit Hilfe gefunden','mit Hilfe gefunden'],['nicht gefunden','nicht gefunden'],['abgebrochen','abgebrochen']],T.result)}</select></label>
+ <label class="full">Bemerkungen<textarea id="notes" rows="3">${esc(T.notes)}</textarea></label></div></div>
+ <p class="err" id="er" hidden></p><div class="row"><button class="pri" type="submit">Speichern</button><button type="button" id="ca">Abbrechen</button>${old?'<button type="button" class="warn" id="de">Trail löschen</button>':''}</div></form>`;
+ const E=id=>document.getElementById(id),info=()=>{const c=k=>{const p=k.pts,tr=mkTrack(p,p[0],0,1.1),t=p[0][2]!=null;return`${fLen(tr.len)}, ${k.raw>p.length?k.raw+' Punkte, auf '+p.length+' gekürzt':p.length+' Punkte'}, ${k.rel?`Dauer ${fDur((p[p.length-1][2]-p[0][2])/6e4)}, ohne echte Uhrzeit`:t?`${fDate(p[0][2])} ${fTime(p[0][2])} bis ${fTime(p[p.length-1][2])}`:'ohne Zeitangaben'}`};E('iv').textContent=T.vp?c(T.vp):'Noch keine Datei geladen.';E('id').textContent=T.dogTrk?c(T.dogTrk):'Noch keiner. Bis dahin zeigt die App laufend die Prognose.';E('agL').hidden=E('dx').hidden=!T.dogTrk};
+ const wi=()=>{if(!T.wx){E('wi').textContent='Noch kein Wetter';return}const x=wxAt(T.wx,fromLocal(E('start').value)||T.wx.h[0].t);E('wi').textContent=`${x.T.toFixed(1)} °C, ${WINDN[dirI(x.wd)]} ${x.ws.toFixed(0)} km/h, Böen ${x.gust.toFixed(0)}, Feuchte ${x.rh.toFixed(0)} %, Regen ${x.rain.toFixed(1)} mm/h (${T.wx.src==='auto'?'Open-Meteo':'von Hand'})`};
+ const err=m=>{E('er').hidden=!m;E('er').textContent=m||'';if(m)E('er').scrollIntoView({block:'center'})};
+ let autoPl=!T.place;const src=m=>{E('au').hidden=!m;E('au').textContent=m||''},real=G=>!!G&&!G.rel&&G.pts[0][2]!=null,setS=ms=>E('start').value=toLocal(ms),getS=()=>fromLocal(E('start').value),walk=()=>T.vp?(T.vp.rel?T.vp.pts.at(-1)[2]-T.vp.pts[0][2]:mkTrack(T.vp.pts,T.vp.pts[0],0,1).len/WALK*1000):0;
+ const fitDog=()=>{if(!T.dogTrk)return'';if(!real(T.dogTrk))return' Der Hundetrack hat keine echte Uhrzeit. Bitte das Spuralter eintragen.';const a=T.dogTrk.pts[0][2],q=getS();if(q&&q<a&&a-q<MAXAGE){E('age').value=+((a-q)/6e4).toFixed(1);return''}if(T.est||!q){setS(a-walk()-(+E('age').value||10)*6e4);E('age').value=+((a-getS())/6e4).toFixed(1);return` Der geschätzte Start passte nicht zum Hundetrack (${fDT(a)}). Bitte Startzeit oder Spuralter anpassen.`}err('Der Hundetrack beginnt vor der Spur oder über 4 Wochen danach. Sind die Dateien vertauscht?');return''};
+ E('age').onchange=()=>{if(real(T.dogTrk)&&!real(T.vp)){setS(T.dogTrk.pts[0][2]-Math.max(0,+E('age').value||0)*6e4);T.est=false}getWx()};
+ const rd=(k,el)=>async()=>{const f=el.files[0];if(!f)return;err('');src('');try{if(f.size>25e6)throw Error('Die Datei ist grösser als 25 MB.');T[k]=parseGPX(await f.text());const G=T[k],m=G.meta;delete G.meta;let msg='';
+  if(k==='vp'){if(!E('name').value)E('name').value=m.name||cleanName(f.name);T.wx=null;T.dem=T.osm=T.st=null;T.est=false;let how;
+   if(real(G)){setS(G.pts[0][2]);how='Datum und Uhrzeit'}
+   else{const q=dateFromText(f.name)||dateFromText(m.name),W=walk(),now=Date.now(),ref=Math.min(m.time||f.lastModified||now,now),nm=m.time?'Dateikopf':'Erstellzeit der Datei';
+    if(q?.time){setS(q.ms);how='Datum und Uhrzeit aus dem Namen'}
+    else if(q&&fDate(q.ms)!==fDate(ref)){setS(q.ms);T.est=true;how=`Datum aus dem Namen. Die Datei selbst ist vom ${fDate(ref)}, darum steht als Uhrzeit vorerst 12:00. Bitte anpassen`}
+    else{setS(ref-W);T.est=true;how=`Start aus der ${nm} (${fDT(ref)}) minus ${Math.max(1,Math.round(W/6e4))} min Gehzeit berechnet. Bitte kurz prüfen`}}
+   msg=how+'.'+(m.fake?' Die Zeiten im GPX sind nur Platzhalter (01.01.2000 oder älter).':'')}
+  msg+=fitDog();info();src((k==='vp'?'Ort wird gesucht ... ':'')+msg);getWx();
+  if(k==='vp')placeName(G.pts[0][0],G.pts[0][1],getS()).then(n=>{if(!E('au'))return;if(n&&(autoPl||!E('place').value)){E('place').value=n;autoPl=true}src((n?`Ort: ${n}. `:'Den Ortsnamen konnte ich nicht abrufen. ')+msg)})}catch(e){err(e.message)}};
+ E('dr').onclick=()=>{T.dogTrk=null;T.final=null;E('gd').value='';info();src('Hundetrack entfernt. Die Prognose läuft weiter.')};
+ if(S.preDog){T.dogTrk=S.preDog;S.preDog=null;setTimeout(()=>src(fitDog()))}
+ E('gv').onchange=rd('vp',E('gv'));E('gd').onchange=rd('dogTrk',E('gd'));
+ let pos=T.pos||null;
+ async function getWx(){err('');const s=fromLocal(E('start').value);if(!s)return err('Bitte Datum und Uhrzeit angeben.');E('wi').textContent='Wetter wird geholt ...';
+  try{let la,lo;if(T.vp){[la,lo]=T.vp.pts[0]}else{if(!pos){const q=E('place').value.trim();if(!q)throw Error('Bitte Ort angeben oder GPX laden.');const r=await findPlace(q);if(!r.length)throw Error('Ort nicht gefunden.');if(r.length>1){E('wi').textContent='Welcher Ort?';E('pl').innerHTML=r.map((p,i)=>`<button type="button" data-i="${i}">${esc([p.name,p.admin1,p.country_code].filter(Boolean).join(', '))}</button>`).join('');E('pl').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;const p=r[b.dataset.i];pos=[p.latitude,p.longitude];E('place').value=p.name;E('pl').innerHTML='';getWx()};return}pos=[r[0].latitude,r[0].longitude];E('place').value=r[0].name}[la,lo]=pos}
+   T.start=s;T.age=+E('age').value||10;T.wx=await fetchWeather(la,lo,s,T.dogTrk?dogT1(T)+36e5:progEnd(T))}catch(e){err(e.message)}wi()}
+ E('wx').onclick=getWx;E('place').oninput=()=>{pos=null;autoPl=false};E('start').onchange=()=>{T.est=false;if(T.dogTrk)src(fitDog());if(T.wx?.src!=='hand')getWx()};
+ E('mS').onclick=()=>{const n=id=>parseFloat(E(id).value);if(!isFinite(n('mT'))||!isFinite(n('mW')))return err('Bitte mindestens Temperatur und Wind eintragen.');const s=fromLocal(E('start').value)||Date.now();T.wx={src:'hand',got:Date.now(),h:[{t:s,T:n('mT'),rh:isFinite(n('mH'))?n('mH'):70,rain:n('mR')||0,ws:Math.max(0,n('mW')),wd:n('mD'),gust:n('mW')*1.5,rad:0}]};err('');wi()};
+ E('dogId').onchange=e=>{E('ndl').hidden=e.target.value!=='+';const d=S.dogs.find(d=>d.id===e.target.value);if(d?.handler)E('handler').value=d.handler};
+ E('ca').onclick=()=>go(old?'sim':'trails');if(old)E('de').onclick=()=>delTrail(old);
+ $('#f').onsubmit=async e=>{e.preventDefault();if(!T.vp)return err('Bitte zuerst den Track der Versteckperson laden.');const s=fromLocal(E('start').value);if(!s)return err('Bitte Datum und Uhrzeit angeben.');
+  for(const k of['name','place','handler','vpName','ground','article','result','notes','terrain','dogId'])T[k]=E(k).value.trim();T.start=s;T.age=Math.max(0,+E('age').value||0);T.level=+E('level').value;T.pos=pos;rebase(T.vp,s);if(T.dogTrk){rebase(T.dogTrk,s+T.age*6e4);if(dogT0(T)<=s)return err('Der Hund kann nicht vor der Versteckperson starten. Bitte Startzeit oder Dateien prüfen.')}
+  if(T.dogId==='+'){const n=E('nd').value.trim();if(!n)return err('Bitte den Namen des neuen Hundes eintragen.');const d={id:uid(),name:n,handler:T.handler};if(!await save('dogs',d))return;T.dogId=d.id}
+  const bt=e.target.querySelector('[type=submit]');bt.disabled=true;bt.textContent='Rechnet ...';
+  try{if(T.dogTrk)await finalize(T);else{T.final=null;await ensureWx(T,progEnd(T))}}catch(x){bt.disabled=false;bt.textContent='Speichern';return err(x.message)}
+  const mi=(await Promise.allSettled([ensureDEM(T),ensureOSM(T)])).map((q,i)=>q.status==='rejected'?['Gelände','Gebäude und Strassen'][i]:'').filter(Boolean);if(mi.length)toast(`${mi.join(' sowie ')} nicht erreichbar. Die App versucht es beim nächsten Öffnen erneut.`);
+  T.len=mkTrack(T.vp.pts,T.vp.pts[0],0,1).len;T.mod=Date.now();if(!await save('trails',T))return;navigator.storage?.persist?.().catch(()=>{});await load();S.cur=T.id;await autoSave();go('sim');toast(DB.ok?'Trail gespeichert':'Trail gespeichert, Sicherung liegt in Downloads')};
+ info();wi()};
+
+VIEWS.sim=()=>{
+ const T=cur();if(!T)return need('Simulation');let sim=buildSim(T);
+ if(!sim.w){$('#app').innerHTML='<div class="stack"><h1>Simulation</h1><p>Wetter wird geholt ...</p></div>';ensureWx(T,T.dogTrk?dogT1(T):progEnd(T)).then(()=>save('trails',T)).then(()=>S.view==='sim'&&go('sim')).catch(e=>{toast(e.message);S.edit=T.id;go('edit')});return}
+ const fin=sim.final,now0=Date.now(),old=!fin&&now0>T.start+MAXAGE,H=[[60,'1 h'],[360,'6 h'],[1440,'24 h'],[2880,'48 h'],[10080,'1 Woche'],[20160,'2 Wochen'],[30240,'3 Wochen']],D1=fin?dogStats(sim):null;
+ $('#app').innerHTML=`<div class="stack"><div class="row sp"><div><h1>${esc(T.name)}</h1><p class="mut">${esc([dogName(T),T.handler,fDate(T.start),T.place].filter(Boolean).join(' · '))}</p></div><button id="ed">Bearbeiten</button></div>
+ <div class="two"><div class="stack"><div class="mapbox"><canvas id="map" role="img" aria-label="Karte mit simulierter Geruchsausbreitung"></canvas><button id="mb" aria-expanded="false" aria-controls="mp">Karte: ${LAY[PREF.layer][0]}</button><div class="pop" id="mp" hidden>${Object.entries(LAY).map(([k,v])=>`<label class="ck"><input type="radio" name="ly" value="${k}" ${k===PREF.layer?'checked':''}>${v[0]}</label>`).join('')}<label class="ck" style="border-top:1px solid var(--line)"><input type="checkbox" id="dm" ${PREF.dim?'checked':''}>Karte abdunkeln</label><label class="ck"><input type="checkbox" id="hg" ${PREF.hang?'checked':''}>Hangneigung zeigen</label><label class="ck"><input type="checkbox" id="fl" ${PREF.flow?'checked':''}>Luftströmung zeigen</label><label class="ck"><input type="checkbox" id="bd" ${PREF.band?'checked':''}>Geruchsband zeigen</label><label class="ck"><input type="checkbox" id="sx" ${PREF.spots?'checked':''}>Schwierige Stellen zeigen</label></div></div><p class="err" id="me" hidden></p>
+ <p id="ph"></p><div class="row" style="flex-wrap:nowrap"><button class="pri play" id="pl">Abspielen</button><input type="range" id="tl" min="0" max="1" step="0.0005" aria-label="Zeitachse"></div>
+ ${fin?'<div class="row"><button id="hs">Stand beim Hundestart</button><button id="ze">Ganze Spur zeigen</button></div>':`<div class="row" id="ch"><button data-m="now" ${old?'disabled':''}>Jetzt</button>${H.map(([m,n])=>`<button data-m="${m}">${n}</button>`).join('')}</div><p class="sm mut">Spuralter wählen oder einen Zeitpunkt eingeben, z. B. den geplanten Start des Hundes.</p><label>Zeitpunkt<input type="datetime-local" id="zp" step="60"></label><div class="row"><button id="ze">Alles zeigen</button></div>
+ <div class="box stack"><p>Ist der Hund gelaufen, lade seinen Track hoch. Die App rechnet dann den Stand beim Hundestart und speichert ihn als Schlussergebnis.</p><div><button class="pri" id="du">Hundetrack hochladen</button><input type="file" id="df" accept=".gpx,application/gpx+xml,application/xml,text/xml,*/*" hidden></div></div>`}</div>
+ <div class="stack"><div class="pan"><div><div class="row sp sm mut"><span>SPURLÄNGE</span><span>GPX / ${T.vp.pts.length} Punkte</span></div><b class="big">${fLen(sim.vp.len)}</b></div>
+ <div class="lg"><span style="color:var(--raft)"><svg width="40" height="14"><g fill="#ff6f1f"><circle cx="4" cy="9" r="3"/><circle cx="13" cy="4" r="3.4"/><circle cx="22" cy="9" r="3"/><circle cx="31" cy="5" r="3.4"/></g></svg>Rafts</span><span style="color:var(--voc)"><svg width="40" height="14"><g fill="#f7e24a"><circle cx="4" cy="10" r="2"/><circle cx="12" cy="5" r="2.4"/><circle cx="21" cy="10" r="2"/><circle cx="29" cy="3" r="2.4"/><circle cx="36" cy="10" r="2"/></g></svg>VOCs</span><span><svg width="40" height="14"><path d="M0 7h40" stroke="#22dcec" stroke-width="3"/><circle cx="20" cy="7" r="5" fill="#22dcec" stroke="#dffcff" stroke-width="1.5"/></svg>Weg des Hundes</span></div>
+ <div><div class="row sp sm mut"><span id="p_wn"></span><span>TEMPERATUR</span></div><div class="row sp mid"><b style="color:var(--wind)" id="p_ws"></b><b id="p_T"></b></div><div class="wl"><b id="p_a"></b><svg viewBox="0 0 200 14" preserveAspectRatio="none" aria-hidden="true"><path d="M0 7h199" stroke="#5fa9a0" stroke-width="1.5"/><path class="m" d="M0 7h195" stroke="#e8fffa" stroke-width="2.5" stroke-dasharray="14 46"/><path d="M191 1l8 6-8 6" fill="none" stroke="#92e6d6" stroke-width="2"/></svg><b id="p_b"></b></div></div>
+ <div><dl><div><dt>Spuralter</dt><dd id="p_al"></dd></div><div><dt>Geruch noch vorhanden</dt><dd id="p_re"></dd></div><div><dt>Jetzt am Boden verfügbar</dt><dd id="p_av"></dd></div><div><dt>Belag in der Sonne</dt><dd id="p_ts"></dd></div><div><dt>VOCs reichen bis</dt><dd id="p_vo"></dd></div><div><dt>Rafts reichen bis</dt><dd id="p_ra"></dd></div><div><dt>Böen</dt><dd id="p_g"></dd></div><div><dt>Luftfeuchte</dt><dd id="p_h"></dd></div><div><dt>Regen</dt><dd id="p_r"></dd></div><div><dt>Schwierigkeit</dt><dd>${T.level} ${LVL[T.level]}</dd></div></dl></div></div>
+ <div class="box stack"><h2>Schwierige Stellen</h2><p class="sm mut">Meter ab Start der Spur, für den gewählten Zeitpunkt.</p><ol id="sl" style="margin:0;padding-left:26px;display:grid;gap:8px"></ol></div>
+ <div class="box stack" id="stb" hidden></div>
+ <div class="box stack"><p id="p_tx"></p><p id="p_bh"></p>${D1?`<p>Der Hund lief im Mittel ${D1.mean.toFixed(1)} m neben der Spur, höchstens ${D1.max.toFixed(1)} m.${D1.lee!=null?` Wo er mehr als 1.5 m daneben war, lief er zu ${Math.round(D1.lee*100)} % auf der windabgewandten Seite.`:''}${D1.near!=null?` Auf ${Math.round(D1.near*100)} % der Strecke lief er näher am Geruchsband als an der gelaufenen Spur (im Mittel ${D1.band.toFixed(1)} m vom Band).`:''}</p>`:''}<p class="sm mut">Simulation mit vereinfachten Annahmen. Sie zeigt, wie sich Geruch verteilen, verändern und verschwinden kann.</p><div><button type="button" id="hk">Kennzahlen erklärt</button></div>
+ ${T.notes||T.ground||T.result||T.vpName||T.article?`<p class="sm">${[['Versteckperson',T.vpName],['Untergrund',T.ground],['Geruchsgegenstand',T.article],['Ergebnis',T.result],['Bemerkungen',T.notes]].filter(x=>x[1]).map(x=>`${x[0]}: ${esc(x[1])}`).join('<br>')}</p>`:''}</div>
+ <div class="row"><button id="vi">Ins Video einblenden</button><button id="xp">Bild speichern</button><button id="xv">Animation speichern</button></div><p class="sm" id="xs" role="status"></p>
+ <p class="sm mut" id="qs"></p></div></div></div>`;
+ $('#hk').onclick=()=>{S.back='sim';S.help='Was die Kennzahlen bedeuten';go('help')};
+ const cv=$('#map'),c=cv.getContext('2d'),tl=$('#tl');let SP=[],V,t=fin?sim.dE:old?Math.min(sim.vp.t0+36e5,sim.dE):clamp(now0,sim.vp.t0,sim.dE),live=!fin&&!old,run=false,last=0,vt=0,raf=0,dpr=1,busy=false,alive=true,fr=0,pT=0;
+ const qs=()=>{$('#qs').innerHTML=(T.wx.src==='auto'?`Wetter: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a>, CC BY 4.0, Stand ${fDT(T.wx.got)}${fin?', eingefroren':''}. `:'Wetter von Hand eingetragen. ')+(sim.dem?'Gelände: © <a href="https://mapterhorn.com/attribution" target="_blank" rel="noopener">Mapterhorn</a>, swisstopo.':'Ohne Höhendaten gerechnet.')+(sim.g?' Umgebung: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap-Mitwirkende</a>.':' Ohne Gebäude und Strassen gerechnet.')+` Modell ${VERSION}.`;const b=$('#stb'),q=T.st,l=q?.h?.at(-1);b.hidden=!l;if(l){const rg=q.h.filter(h=>h.t>T.start).reduce((a,h)=>a+(h.rain||0),0),m=wxAt(T.wx,l.t);b.innerHTML=`<h2>Messstation ${esc(q.name)}</h2><p>${q.d} km entfernt, ${Math.round(q.alt)} m ü. M. Gemessen am ${fDT(l.t)}: ${WINDN[dirI(l.wd)]} ${l.ws.toFixed(0)} km/h${l.T!=null?`, ${l.T.toFixed(1)} °C`:''}. Das Modell am Trail sagt ${WINDN[dirI(m.wd)]} ${m.ws.toFixed(0)} km/h, ${m.T.toFixed(1)} °C. Regen an der Station seit der Spur: ${rg.toFixed(1)} mm.</p><label class="ck"><input type="checkbox" id="us" ${T.useSt?'checked':''}>Mit Messwerten statt Modell rechnen</label><p class="sm mut">Sinnvoll, wenn die Station nahe und ähnlich gelegen ist. Quelle: MeteoSchweiz.</p>`;$('#us').onchange=async e=>{T.useSt=e.target.checked;await save('trails',T);re(sim.dE);draw()}}};
+ const panel=()=>{pT=performance.now();const A=stats(sim,t),x=A.x,n=dirI(x.wd),q=(i,v)=>$('#p_'+i).textContent=v;q('wn',caps(WINDN[n]));q('ws',x.ws.toFixed(0)+' km/h');q('T',(x.T>0?'+':'')+x.T.toFixed(1)+' °C');q('a',DIRS[n]);q('b',DIRS[(n+4)%8]);q('al',fDur(Math.max(0,(t-sim.vp.t0)/6e4)));q('re',fPc(A.rest));q('av',avT(A.avail));q('ts',Math.round(A.ts)+' °C');q('vo',Math.max(1,Math.round(A.voc))+' m');q('ra',(A.raft<10?A.raft.toFixed(1):Math.round(A.raft))+' m');q('g',x.gust.toFixed(0)+' km/h');q('h',x.rh.toFixed(0)+' %');q('r',x.rain.toFixed(1)+' mm/h');
+  q('tx',(x.ws<3?'Fast windstill. ':`Der Wind trägt den Geruch nach ${TO[dirI(x.wd+180)]}. `)+(sim.dem?thText(A.th):'')+(A.ts>38?' Heisser Belag zerstört Geruch und trägt ihn nach oben weg.':'')+(x.rain>2?' Starker Regen drückt Geruch zu Boden und spült ihn weg.':'')+(x.T<0?' Bei Frost ruht der Geruch.':'')+(meander(sim,env(sim,t))>.3?' Schwachwind am Boden: Die Windrichtung wechselt laufend, die berechnete Seite ist unsicher.':'')+(warmDry(x)>.55?' Warm und trocken: Der Geruch streut breiter um die Spur.':''));
+  if(!run){const bh=fin?null:bestHour(sim,t);$('#p_bh').textContent=bh?`In den nächsten 24 Stunden ist am Boden am meisten Geruch verfügbar um ${fDT(bh.b.t)} Uhr, am wenigsten um ${fDT(bh.w.t)} Uhr.`:'';SP=spots(sim,t);$('#sl').innerHTML=SP.length?SP.map((o,i)=>`<li value="${i+1}"><b>${Math.round(o.s)} m</b>, ${esc(o.m)}</li>`).join(''):`<li style="list-style:none">${sim.g?'Für diesen Zeitpunkt keine auffälligen Stellen.':'Noch keine Umgebungsdaten geladen.'}</li>`}}; 
+ const draw=(p=1)=>{if(!V)return;drawMap(c,sim,V,0,0,cv.width,cv.height,t,vt,{px:dpr,layer:PREF.layer,flow:PREF.flow,band:PREF.band,sp:PREF.spots&&!run?SP:null});if(!p)return;tl.value=tToU(sim,t);$('#ph').innerHTML=`<b>${phase(sim,t)}</b>, ${fDT(t)}`;if($('#zp')&&document.activeElement!==$('#zp'))$('#zp').value=toLocal(t).slice(0,16);$('#ch')?.querySelectorAll('[data-m]').forEach(b=>b.classList.toggle('on',b.dataset.m==='now'?live:!live&&Math.abs(t-sim.vp.t0-b.dataset.m*6e4)<6e4));if(!run||performance.now()-pT>400){panel();if(!run&&PREF.spots)drawMap(c,sim,V,0,0,cv.width,cv.height,t,vt,{px:dpr,layer:PREF.layer,flow:PREF.flow,band:PREF.band,sp:SP})}};
+ const size=()=>{dpr=Math.min(2,devicePixelRatio||1);const w=cv.clientWidth,h=cv.clientHeight;if(!w)return;cv.width=w*dpr;cv.height=h*dpr;if(!V)V=fit(sim,cv.width,cv.height,.14,t);draw()};
+ const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+ const loop=n=>{raf=0;if(!alive)return;const dt=Math.min(.1,(n-last)/1000);if(run){last=n;vt+=dt;const u=Math.min(1,tToU(sim,t)+dt/PLAY);t=uToT(sim,u);draw();if(u>=.9995)setRun(false)}else if(!still&&!busy&&n-last>60){last=n;vt+=Math.min(.1,dt);draw(0)}raf=requestAnimationFrame(loop)};
+ const setRun=q=>{run=q;$('#pl').textContent=q?'Pause':'Abspielen';if(q){live=false;if(tToU(sim,t)>=.999)t=sim.vp.t0}else if(alive)draw()};
+ $('#pl').onclick=()=>setRun(!run);tl.oninput=()=>{live=false;run=false;$('#pl').textContent='Abspielen';t=uToT(sim,+tl.value);draw()};
+ const re=end=>{sim=buildSim(T,fin?{}:{end:Math.max(end||0,progEnd(T))});sim.ct=null;qs()};
+ const goT=async q=>{live=false;run=false;$('#pl').textContent='Abspielen';if(q<sim.vp.t0)return toast('Zu diesem Zeitpunkt lag die Spur noch nicht.');if(q>T.start+MAXAGE)return toast('Die Simulation rechnet höchstens 4 Wochen.');if(T.wx.src==='auto'&&q>Date.now()+FCMAX)return toast(`Die Wetterprognose reicht nur bis ${fDT(Date.now()+FCMAX)}. Schau an diesem Tag wieder nach.`);
+  if(q>sim.dE){try{$('#ph').textContent='Rechnet ...';if(await ensureWx(T,q))save('trails',T)}catch(e){return toast(e.message)}if(!alive)return;re(q)}t=q;V=fit(sim,cv.width,cv.height,.14,t);draw()};
+ if(!fin){$('#ch').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;if(b.dataset.m==='now'){const n=Date.now();if(n<sim.vp.t0)return toast('Die Spur liegt noch nicht.');goT(n).then(()=>{live=true;draw()})}else goT(sim.vp.t0+b.dataset.m*6e4)};$('#zp').onchange=e=>{const q=fromLocal(e.target.value);if(q)goT(q)};
+  $('#du').onclick=()=>$('#df').click();$('#df').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const G=parseGPX(await f.text());delete G.meta;if(G.rel||G.pts[0][2]==null){S.preDog=G;S.edit=T.id;return go('edit')}if(G.pts[0][2]<=T.start||G.pts[0][2]-T.start>MAXAGE){S.preDog=G;S.edit=T.id;return go('edit')}
+   $('#ph').textContent='Schlussergebnis wird gerechnet ...';T.dogTrk=G;try{await finalize(T)}catch(x){T.dogTrk=null;throw x}T.mod=Date.now();if(!await save('trails',T))return;await load();await autoSave();if(alive)go('sim');toast('Schlussergebnis gespeichert')}catch(x){toast(x.message)}}}
+ else $('#hs').onclick=()=>{run=false;$('#pl').textContent='Abspielen';t=sim.dS;draw()};
+ const tick=async()=>{if(!alive||fin)return;try{const a=await ensureWx(T,sim.dE);if(a){await save('trails',T);if(!alive)return;re(sim.dE)}}catch(e){}if(live&&!busy){t=clamp(Date.now(),sim.vp.t0,sim.dE);draw()}};
+ const iv=setInterval(tick,6e4);(async()=>{let q=false;if(fin&&T.wx.src==='auto'&&(T.wx.h[0].uv===undefined||T.final?.model!==VERSION))try{await finalize(T);q=true}catch(e){}if(!T.dem)try{if(await ensureDEM(T))q=true}catch(e){}if(!T.osm)try{if(await ensureOSM(T))q=true}catch(e){}try{if(await ensureSt(T)){if(T.useSt)q=true;else{await save('trails',T);if(alive)qs()}}}catch(e){}if(q){await save('trails',T);if(alive){re(sim.dE);V=fit(sim,cv.width,cv.height,.14,t);draw()}}tick()})();
+ const ro=new ResizeObserver(size);ro.observe(cv);tileCb=()=>{const m=mapState(PREF.layer),e=$('#me');if(e){e.textContent=m;e.hidden=!m}};stopView=()=>{alive=run=busy=false;clearInterval(iv);ro.disconnect();tileCb=()=>{};cancelAnimationFrame(raf)};
+ $('#ed').onclick=()=>{S.edit=T.id;go('edit')};$('#vi').onclick=()=>go('video');$('#ze').onclick=()=>{V=fit(sim,cv.width,cv.height,.14,t);draw()};
+ const mp=$('#mp'),mb=$('#mb');mb.onclick=()=>{mp.hidden=!mp.hidden;mb.setAttribute('aria-expanded',!mp.hidden)};mp.onchange=e=>{if(e.target.id==='dm')setPref('dim',e.target.checked);else if(e.target.id==='hg'){setPref('hang',e.target.checked);$('#me').hidden=true}else if(e.target.id==='fl')setPref('flow',e.target.checked);else if(e.target.id==='bd')setPref('band',e.target.checked);else if(e.target.id==='sx')setPref('spots',e.target.checked);else{setPref('layer',e.target.value);mb.textContent='Karte: '+LAY[PREF.layer][0];mp.hidden=true;mb.setAttribute('aria-expanded',false);$('#me').hidden=true}draw()};
+ gestures(cv,(dx,dy,z,mx,my)=>{const r=cv.getBoundingClientRect(),q=cv.width/r.width,ax=(mx-r.left)*q-cv.width/2,ay=(my-r.top)*q-cv.height/2,nk=clamp(V.k*z,.02,400);V.cx+=ax/V.k-ax/nk-dx*q/nk;V.cy-=ay/V.k-ay/nk-dy*q/nk;V.k=nk;if(!run)draw(0)});
+ const card=()=>{const k=document.createElement('canvas');k.width=1280;k.height=720;return k},cw=1280-520,file=()=>`${fname(T.name)}_${fin?'Schlussergebnis':'Prognose'}_${toLocal(t).slice(0,16).replace('T','_').replace(':','')}`;
+ $('#xp').onclick=async()=>{const k=card(),q=k.getContext('2d'),tt=t;sim.cardV=fit(sim,cw,720,.14,tt);sim.cardS=PREF.spots?SP:null;drawCard(q,1280,720,T,sim,tt,vt,PREF.layer);if(PREF.layer!=='dunkel'){await new Promise(z=>setTimeout(z,1500));drawCard(q,1280,720,T,sim,tt,vt,PREF.layer)}sim.cardV=sim.cardS=null;k.toBlob(b=>b?giveFile(b,file()+'.png'):toast('Bild konnte nicht erstellt werden.'),'image/png')};
+ $('#xv').onclick=async()=>{if(busy)return;setRun(false);const k=card(),q=k.getContext('2d'),t1=fin?sim.dE:t,u1=tToU(sim,t1);if(t1<=sim.vp.t0)return;sim.cardV=fit(sim,cw,720,.14,t1);drawCard(q,1280,720,T,sim,sim.vp.t0,0,PREF.layer);let rec;try{rec=recorder(k)}catch(e){return toast(e.message)}busy=true;$('#xv').disabled=true;const LEN=fin?PLAY:24,t0=performance.now();
+  await new Promise(done=>{const f=()=>{const e=(performance.now()-t0)/1000;if(!busy||e>LEN+2)return done();drawCard(q,1280,720,T,sim,Math.min(t1,uToT(sim,Math.min(1,e/LEN)*u1)),e,PREF.layer);const z=$('#xs');if(z)z.textContent=`Animation wird aufgenommen: ${Math.min(100,Math.round(e/LEN*100))} %. App offen lassen.`;requestAnimationFrame(f)};f()});
+  const ok=busy,b=await rec.stop();busy=false;sim.cardV=null;if(!ok)return;$('#xv').disabled=false;$('#xs').innerHTML='<button class="pri" id="xd">Animation sichern</button>';$('#xd').onclick=()=>giveFile(b,file()+ext(b))};
+ qs();size();last=performance.now();raf=requestAnimationFrame(loop)};
+function gestures(el,cb){const P=new Map();const st=()=>{const a=[...P.values()];return a.length>1?{x:(a[0].x+a[1].x)/2,y:(a[0].y+a[1].y)/2,d:Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)}:{x:a[0].x,y:a[0].y,d:0}};let l;
+ el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);P.set(e.pointerId,{x:e.clientX,y:e.clientY});l=st()};
+ el.onpointermove=e=>{if(!P.has(e.pointerId))return;P.set(e.pointerId,{x:e.clientX,y:e.clientY});const n=st();cb(n.x-l.x,n.y-l.y,l.d&&n.d?n.d/l.d:1,n.x,n.y);l=n};
+ el.onpointerup=el.onpointercancel=e=>{P.delete(e.pointerId);if(P.size)l=st()};
+ el.addEventListener('wheel',e=>{e.preventDefault();cb(0,0,Math.exp(-e.deltaY*.0015),e.clientX,e.clientY)},{passive:false})}
+
+/* ---------- Video ---------- */
+async function mp4Time(f){ // Aufnahmezeit aus dem mvhd-Block (Sekunden seit 1904, UTC)
+ try{for(const[a,b]of[[0,Math.min(f.size,3e6)],[Math.max(0,f.size-6e6),f.size]]){const u=new Uint8Array(await f.slice(a,b).arrayBuffer()),d=new DataView(u.buffer);
+  for(let i=0;i<u.length-24;i++)if(u[i]===0x6d&&u[i+1]===0x76&&u[i+2]===0x68&&u[i+3]===0x64){const v=u[i+4],s=v===1?Number(d.getBigUint64(i+8)):d.getUint32(i+8),ms=(s-2082844800)*1000;return ms>Date.UTC(2005,0,1)&&ms<Date.now()+864e5?ms:null}}}catch(e){}return null}
+const vid=$('#vid');let audioCtx,audioSrc;
+const VS={file:null,url:null,trail:null};
+/* Kamerapose: Grundbewegung (Track, Bildanalyse) plus Ausrichtepunkte */
+function poseBase(v,sim,t,dur){const tr=sim.dog||sim.vp;let s;const clk=v.start+t*1000;const live=sim.dog?.timed&&clk>=sim.dog.t0-5000&&clk<=sim.dog.t1+5000;
+ if(live)s=at(tr,'t',clk).s;else s=tr.len*clamp(t/(dur||1),0,1);
+ let yaw,pitch=0;const m=v.motion;if(m?.length>1){let a=0,b=m.length-1;while(b-a>1){const q=a+b>>1;m[q][0]<=t?a=q:b=q}const f=clamp((t-m[a][0])/((m[b][0]-m[a][0])||1),0,1),k=2*Math.tan(v.fov*D/2);yaw=-lerp(m[a][1],m[b][1],f)*k;pitch=-lerp(m[a][2],m[b][2],f)*k}else yaw=course(tr,s);
+ return{s,yaw,pitch,clk:live||!sim.dog?.timed&&clk>=sim.dS-6e4&&clk<=sim.dE+36e5?clk:lerp(sim.dS,sim.dE,clamp(t/(dur||1),0,1)),live}}
+function pose(v,sim,t,dur){const b=poseBase(v,sim,t,dur),tr=sim.dog||sim.vp,K=v.keys;let o;
+ const off=k=>{const q=poseBase(v,sim,k.t,dur);return{ds:k.ds,lat:k.lat,yaw:angDiff(k.yaw,q.yaw),pitch:k.pitch-q.pitch,roll:k.roll}};
+ if(!K.length){const q=poseBase(v,sim,0,dur);o={ds:0,lat:0,yaw:v.motion?.length?angDiff(course(tr,q.s),q.yaw):0,pitch:(v.motion?.length?-q.pitch:0)+8*D,roll:0}}
+ else{let i=K.findIndex(k=>k.t>t);if(i===0)o=off(K[0]);else if(i<0)o=off(K[K.length-1]);else{const A=off(K[i-1]),B=off(K[i]),f=(t-K[i-1].t)/(K[i].t-K[i-1].t);o={ds:lerp(A.ds,B.ds,f),lat:lerp(A.lat,B.lat,f),yaw:A.yaw+angDiff(B.yaw,A.yaw)*f,pitch:lerp(A.pitch,B.pitch,f),roll:lerp(A.roll,B.roll,f)}}}
+ const s=b.s+o.ds,p=at(tr,'s',clamp(s,0,tr.len)),c=course(tr,clamp(s,0,tr.len)),ex=s<0?s:Math.max(0,s-tr.len); // vor Beginn und nach Ende geradeaus weiter
+ return{x:p.x+Math.sin(c)*ex+Math.cos(c)*o.lat,y:p.y+Math.cos(c)*ex-Math.sin(c)*o.lat,h:v.h,yaw:b.yaw+o.yaw,pitch:b.pitch+o.pitch,roll:o.roll,ds:o.ds,lat:o.lat,clk:b.clk,live:b.live}}
+function projector(P,W,H,fov){const F=Math.max(W,H)/2/Math.tan(fov*D/2),sy=Math.sin(P.yaw),cy=Math.cos(P.yaw),sp=Math.sin(P.pitch),cp=Math.cos(P.pitch),sr=Math.sin(P.roll),cr=Math.cos(P.roll),q={x:0,y:0,z:0,F};
+ return(x,y,z)=>{const dx=x-P.x,dy=y-P.y,dz=z-P.h,f=dx*sy+dy*cy,r=dx*cy-dy*sy,zc=f*cp-dz*sp;if(zc<.4)return null;const a=F*r/zc,b=F*(-f*sp-dz*cp)/zc;q.x=W/2+a*cr-b*sr;q.y=H/2+a*sr+b*cr;q.z=zc;return q}}
+/* Funken: oranger Glutpunkt (Rafts), gelber Stern (VOCs) */
+const SPR=[0,1].map(k=>{const n=48,q=document.createElement('canvas');q.width=q.height=n;const c=q.getContext('2d'),m=n/2,g=c.createRadialGradient(m,m,0,m,m,m),C=k?['255,252,205','255,226,70','235,190,30']:['255,232,170','255,112,18','235,60,5'];
+ g.addColorStop(0,`rgba(${C[0]},1)`);g.addColorStop(.16,`rgba(${C[1]},1)`);g.addColorStop(.34,`rgba(${C[1]},.42)`);g.addColorStop(.62,`rgba(${C[2]},.12)`);g.addColorStop(1,`rgba(${C[2]},0)`);c.fillStyle=g;c.fillRect(0,0,n,n);
+ c.globalCompositeOperation='lighter';const sp=m*(k?.8:.55);for(const[w,h]of[[sp,1.3],[1.3,sp]]){const h2=c.createRadialGradient(m,m,0,m,m,m);h2.addColorStop(0,`rgba(${C[0]},.9)`);h2.addColorStop(1,`rgba(${C[1]},0)`);c.fillStyle=h2;c.beginPath();c.ellipse(m,m,w,h,0,0,7);c.fill()}return q});
+function drawOverlay(c,W,H,T,sim,v,t,dur,src){
+ const P=pose(v,sim,t,dur),px=Math.max(W,H)/1280;if(src)c.drawImage(src,0,0,W,H);
+ if(v.dark){c.fillStyle=`rgba(8,18,46,${v.dark})`;c.fillRect(0,0,W,H)}
+ const pr=projector(P,W,H,v.fov),C=partState(sim,P.clk,t),far=v.far||90;
+ if(v.line){c.strokeStyle='rgba(255,125,51,.55)';c.lineWidth=2*px;c.beginPath();let on=false;for(let s=0;s<=sim.vp.len;s+=Math.max(.5,sim.vp.len/1500)){const a=at(sim.vp,'s',s),q=Math.hypot(a.x-P.x,a.y-P.y)<far?pr(a.x,a.y,0):null;if(!q){on=false;continue}on?c.lineTo(q.x,q.y):c.moveTo(q.x,q.y);on=true}c.stroke()}
+ for(const q of sim.parts){const p=partPos(q,C);if(!p||Math.abs(p.x-P.x)>far||Math.abs(p.y-P.y)>far)continue;const o=pr(p.x,p.y,p.z);if(!o||o.x<-20||o.y<-20||o.x>W+20||o.y>H+20)continue;
+  const a=Math.min(1,p.a*1.25)*clamp(1.3-o.z/far,0,1)*(q.k?.6:.85)*v.op*(.72+.28*Math.sin(t*(2+3*q.q)+q.ph*40));if(a<.05)continue;const s=clamp((q.k?.2:.21)*(.55+.9*q.q)*o.F/o.z,(q.k?5:6)*px,(q.k?30:26)*px);c.globalAlpha=Math.min(1,a);c.drawImage(SPR[q.k],o.x-s/2,o.y-s/2,s,s)}
+ c.globalAlpha=1;
+ if(v.halt!==false)for(const q of sim.halts){if(Math.hypot(q.x-P.x,q.y-P.y)>22)continue;const o=pr(q.x,q.y,.9);if(!o||o.x<0||o.x>W||o.y<20*px||o.y>H)continue;const h=haltT(q);c.font=`600 ${16*px}px "Segoe UI",Roboto,system-ui,sans-serif`;const w=c.measureText(h).width+44*px,x=clamp(o.x-w/2,8*px,W-w-8*px),y=Math.max(8*px,o.y-64*px);c.strokeStyle='#ffd27a';c.lineWidth=1.5*px;c.beginPath();c.moveTo(o.x,y+34*px);c.lineTo(o.x,o.y);c.stroke();c.fillStyle='rgba(11,23,32,.9)';c.beginPath();c.roundRect?c.roundRect(x,y,w,34*px,5*px):c.rect(x,y,w,34*px);c.fill();c.fillStyle='#ffd84a';c.beginPath();c.arc(x+17*px,y+17*px,4*px,0,7);c.fill();c.fillStyle='#fff';c.textAlign='left';c.textBaseline='middle';c.fillText(h,x+30*px,y+18*px)}
+ if(v.inset)drawInset(c,W,H,T,sim,P,t,px);return P}
+function drawInset(c,W,H,T,sim,P,vt,px){const w=210*px,h=416*px,x=26*px,y=H-h-26*px;c.save();c.beginPath();c.roundRect?c.roundRect(x,y,w,h,11*px):c.rect(x,y,w,h);c.fillStyle='rgba(11,23,32,.94)';c.fill();c.strokeStyle='#33505d';c.lineWidth=px;c.stroke();c.clip();
+ const wx=wxAt(sim.w,P.clk),d=dirI(wx.wd),F=(s,b=600)=>c.font=`${b} ${s*px}px "Segoe UI",Roboto,system-ui,sans-serif`,tx=(s,a,b,col='#f5f8f9',al='left',mw)=>{c.fillStyle=col;c.textAlign=al;c.fillText(s,x+a*px,y+b*px,mw&&mw*px)};c.textBaseline='middle';
+ F(13);tx(`${wx.T>0?'+':''}${wx.T.toFixed(0)} °C`,10,17);c.fillStyle='#40596a';c.fillRect(x+54*px,y+10*px,px,14*px);tx(WINDN[d],63,17,'#f5f8f9','left',72);F(12);tx(`${wx.ws.toFixed(0)} km/h`,201,17,'#f5f8f9','right');arrow(c,x+144*px,y+17*px,Math.atan2(wx.ux,wx.uy),9*px,'#f5f8f9',px*.8);
+ drawMap(c,sim,fit(sim,w,270*px,.13),x,y+33*px,w,270*px,Math.min(P.clk,sim.dE),vt,{px:px*.92,layer:PREF.layerV,scale:false,wind:false,thin:sim.parts.length>9000?3:2,inset:true,ends:false});
+ c.strokeStyle='#22dcec';c.lineWidth=2.4*px;c.beginPath();c.moveTo(x+12*px,y+320*px);c.lineTo(x+37*px,y+320*px);c.stroke();c.fillStyle='#22dcec';c.beginPath();c.arc(x+24.5*px,y+320*px,4*px,0,7);c.fill();c.strokeStyle='#dffcff';c.lineWidth=1.2*px;c.stroke();F(13);tx('Weg des Hundes',49,320);
+ const dot=(a,b,k,r)=>{c.fillStyle=k;c.beginPath();c.arc(x+a*px,y+b*px,r*px,0,7);c.fill()};[[13,342],[19,346],[25,341],[31,345],[37,341]].forEach(([a,b],i)=>dot(a,b,i%2?'#fbe780':'#ff8a3c',1.9));tx('Geruch · Simulation',49,343);
+ dot(14,364,'#ff8a3c',2.2);dot(20,369,'#ff8a3c',2.6);tx('Rafts',32,367,'#ff8a3c');dot(110,364,'#fbe780',1.9);dot(116,369,'#fbe780',2.3);tx('VOCs',128,367,'#fbe780');c.fillStyle='#2f4652';c.fillRect(x+12*px,y+383*px,w-24*px,px);
+ F(11.5,400);tx('Spuralter zu Beginn',12,399,'#d3dde1');F(12);tx('ca. '+fDur((sim.dS-sim.vp.t0)/6e4),198,399,'#f5f8f9','right');c.restore()}
+
+VIEWS.video=()=>{
+ const T=cur();if(!T)return need('Video');const sim=buildSim(T,T.dogTrk?{}:{at:Math.min(T.video?.start||Date.now(),T.start+MAXAGE)});if(!sim.w){S.edit=T.id;go('edit');return}
+ const def={start:sim.dS,fov:65,h:1.5,keys:[],motion:null,dark:.25,op:1,inset:true,line:false};
+ const v=T.video={...def,...(T.video||{})};let dirty;const keep=()=>{clearTimeout(dirty);dirty=setTimeout(()=>save('trails',T),600)};
+ if(VS.trail!==T.id&&VS.url){vid.pause();vid.removeAttribute('src');vid.load();URL.revokeObjectURL(VS.url);VS.url=VS.file=null}VS.trail=T.id;
+ $('#app').innerHTML=`<div class="stack"><div><h1>Geruch im Video</h1><p class="mut">${esc(T.name)}</p></div>
+ <label>Video der Suche<input type="file" id="vf" accept="video/*"></label>${v.name?`<p class="sm mut">Zuletzt: ${esc(v.name)}. Das Video selbst wird nicht gespeichert, die Ausrichtung schon.</p>`:''}
+ <div id="vb" class="stack" ${VS.url?'':'hidden'}><canvas id="vc" role="img" aria-label="Video mit eingeblendeter Geruchsspur" style="border-radius:10px"></canvas>
+ <div><div class="row" style="flex-wrap:nowrap"><button class="pri play" id="vp">Abspielen</button><input type="range" id="vt" min="0" step="0.01" aria-label="Videoposition"><span class="sm" id="vl" style="flex:none;width:36px"></span></div><div class="ticks" id="tk"></div></div>
+ <p class="sm" id="vs" role="status"></p>
+ <div class="box stack"><h2>Ausrichten</h2><p class="sm">Bild anhalten und mit dem Finger ziehen, bis die Spur auf dem echten Weg liegt. Jede Änderung setzt an dieser Stelle einen Ausrichtepunkt. Dazwischen rechnet die App weiter.</p>
+ <div id="sl" class="grid"></div>
+ <div class="row"><button id="kp">Punkt davor</button><button id="kn">Punkt danach</button><button id="kd">Punkt löschen</button><button id="ka">Alle löschen</button></div>
+ <div class="row"><button id="an">Kamerabewegung auswerten</button><span class="sm" id="as">${v.motion?'Ausgewertet':'Gleicht Schwenks und Wackeln aus'}</span></div></div>
+ <div class="box stack"><h2>Zeit und Darstellung</h2><label>Video beginnt um<input type="datetime-local" step="1" id="st"></label><div class="row"><button data-s="-1">1 s früher</button><button data-s="1">1 s später</button><button id="s0">Start des Hundes</button></div>
+ <div class="grid"><label>Bild abdunkeln<input type="range" id="dk" min="0" max=".6" step=".02" value="${v.dark}"></label><label>Stärke der Teilchen<input type="range" id="op" min=".2" max="1.8" step=".05" value="${v.op}"></label></div><label>Karte im Video<select id="lv">${Object.entries(LAY).map(([k,q])=>`<option value="${k}" ${k===PREF.layerV?'selected':''}>${q[0]}</option>`).join('')}</select></label><label class="ck"><input type="checkbox" id="hl" ${v.halt!==false?'checked':''}>Halt der Versteckperson beschriften</label><label class="ck"><input type="checkbox" id="ins" ${v.inset?'checked':''}>Kleine Karte einblenden</label><label class="ck"><input type="checkbox" id="lin" ${v.line?'checked':''}>Spurlinie zeigen (hilft beim Ausrichten)</label></div>
+ <div class="box stack"><h2>Fertiges Video</h2><label class="ck"><input type="checkbox" id="snd" checked>Ton übernehmen</label><div class="row"><button class="pri" id="ex">Video erstellen</button><span class="sm" id="es" role="status"></span></div><p class="sm mut">Dauert so lange wie das Video. Die App muss dabei offen und der Bildschirm an bleiben.</p></div></div></div>`;
+ const cv=$('#vc'),c=cv.getContext('2d');let raf=0,mode='',alive=true,ready=false;
+ const dur=()=>isFinite(vid.duration)?vid.duration:0;
+ const SL=[['ds','Position auf dem Weg',-40,40,.25,'m',1],['lat','Seitlich',-15,15,.1,'m',1],['yaw','Blickrichtung',-180,180,.5,'°',1],['pitch','Neigung nach unten',-30,60,.25,'°',1],['roll','Drehung',-25,25,.25,'°',1],['h','Kamerahöhe',.5,3,.05,'m',0],['fov','Blickwinkel',35,120,.5,'°',0]];
+ $('#sl').innerHTML=SL.map(s=>`<label>${s[1]} <span id="o_${s[0]}"></span><input type="range" id="i_${s[0]}" min="${s[2]}" max="${s[3]}" step="${s[4]}"></label>`).join('');
+ const getv=(P,k)=>k==='h'||k==='fov'?v[k]:k==='yaw'?angDiff(P.yaw,0)/D:k==='pitch'||k==='roll'?P[k]/D:P[k];
+ const key=()=>{const t=vid.currentTime;let k=v.keys.find(q=>Math.abs(q.t-t)<.2);if(!k){const P=pose(v,sim,t,dur());k={t:+t.toFixed(2),ds:P.ds,lat:P.lat,yaw:P.yaw,pitch:P.pitch,roll:P.roll};v.keys.push(k);v.keys.sort((a,b)=>a.t-b.t);ticks()}return k};
+ const ticks=()=>{$('#tk').innerHTML=v.keys.map(k=>`<i style="left:calc(130px + (100% - 184px)*${dur()?k.t/dur():0})"></i>`).join('')};
+ const draw=()=>{if(!alive||!ready)return;const t=vid.currentTime,P=drawOverlay(c,cv.width,cv.height,T,sim,v,t,dur(),vid);$('#vt').value=t;$('#vl').textContent=fSec(t);if(vid.paused)for(const s of SL){const q=getv(P,s[0]);if(document.activeElement!==$('#i_'+s[0]))$('#i_'+s[0]).value=q;$('#o_'+s[0]).textContent=q.toFixed(s[4]<.2?1:0)+' '+s[5]}
+  $('#vs').textContent=(P.live?`${fClock(P.clk)} Uhr, Position aus dem Hundetrack`:'Kein zeitlich passender Hundetrack: Die Strecke wird gleichmässig auf das Video verteilt.')+`, ${v.keys.length} ${v.keys.length===1?'Ausrichtepunkt':'Ausrichtepunkte'}`};
+ const loop=()=>{raf=0;if(!alive)return;draw();if(!vid.paused&&!mode)raf=requestAnimationFrame(loop);else if(!mode)$('#vp').textContent='Abspielen'};
+ const kick=()=>{if(!raf)raf=requestAnimationFrame(loop)};
+ const setup=()=>{ready=true;const m=Math.min(1,1280/Math.max(vid.videoWidth,vid.videoHeight));cv.width=Math.round(vid.videoWidth*m/2)*2;cv.height=Math.round(vid.videoHeight*m/2)*2;cv.style.maxHeight='70vh';cv.style.width='auto';cv.style.maxWidth='100%';cv.style.margin='0 auto';$('#vt').max=dur();$('#st').value=toLocal(v.start);$('#vb').hidden=false;ticks();draw()};
+ vid.onseeked=()=>{if(!mode)kick()};vid.onloadeddata=()=>setup();vid.onerror=()=>{if(vid.getAttribute('src'))toast('Dieses Videoformat kann der Browser nicht öffnen. Bitte als MP4 (H.264) speichern.')};
+ $('#vf').onchange=async e=>{const f=e.target.files[0];if(!f)return;if(VS.url)URL.revokeObjectURL(VS.url);ready=false;const same=v.name===f.name&&v.size===f.size;VS.file=f;VS.url=URL.createObjectURL(f);
+  if(!same){v.keys=[];v.motion=null;$('#as').textContent='Gleicht Schwenks und Wackeln aus';v.name=f.name;v.size=f.size}
+  vid.src=VS.url;vid.load();vid.play().then(()=>{if(!mode)vid.pause()}).catch(()=>{});
+  if(!same){let s=await mp4Time(f);await new Promise(r=>{if(vid.readyState>=1)r();else{vid.addEventListener('loadedmetadata',r,{once:true});setTimeout(r,4000)}});const cand=[s,s&&s-dur()*1000,f.lastModified-dur()*1000].filter(x=>x&&x>=sim.dS-3e5&&x<=sim.dE+3e5);
+   v.start=cand[0]??sim.dS;toast(cand.length?'Aufnahmezeit aus der Datei übernommen. Bitte prüfen.':'Die Aufnahmezeit passt nicht zum Trail. Start des Hundes angenommen.');$('#st').value=toLocal(v.start);keep();kick()}};
+ $('#vp').onclick=()=>{if(mode)return;if(vid.paused){if(vid.currentTime>=dur()-.05)vid.currentTime=0;vid.muted=false;vid.play().catch(()=>{vid.muted=true;return vid.play()}).then(kick);$('#vp').textContent='Pause'}else{vid.pause();$('#vp').textContent='Abspielen';kick()}};
+ $('#vt').oninput=e=>{if(mode)return;vid.pause();vid.currentTime=+e.target.value};
+ const edit=(k,x)=>{if(mode)return;vid.pause();if(k==='h'||k==='fov')v[k]=x;else key()[k]=k==='ds'||k==='lat'?x:x*D;keep();kick()};
+ for(const s of SL)$('#i_'+s[0]).oninput=e=>edit(s[0],+e.target.value);
+ gestures(cv,(dx,dy,z)=>{if(mode||!ready)return;vid.pause();const k=key(),r=cv.getBoundingClientRect(),q=cv.width/r.width,F=Math.max(cv.width,cv.height)/2/Math.tan(v.fov*D/2);k.yaw-=dx*q/F;k.pitch=clamp(k.pitch-dy*q/F,-80*D,85*D);keep();kick()});
+ const jump=f=>{const k=f();if(k){vid.pause();vid.currentTime=k.t}};$('#kp').onclick=()=>jump(()=>v.keys.filter(k=>k.t<vid.currentTime-.05).pop());$('#kn').onclick=()=>jump(()=>v.keys.find(k=>k.t>vid.currentTime+.05));
+ $('#kd').onclick=()=>{const i=v.keys.findIndex(q=>Math.abs(q.t-vid.currentTime)<.25);if(i<0)return toast('Hier ist kein Ausrichtepunkt.');v.keys.splice(i,1);ticks();keep();kick()};$('#ka').onclick=()=>{if(v.keys.length&&confirm('Alle Ausrichtepunkte löschen?')){v.keys=[];ticks();keep();kick()}};
+ $('#st').onchange=e=>{const t=fromLocal(e.target.value);if(t){v.start=t;keep();kick()}};$('#app').querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{v.start+=b.dataset.s*1000;$('#st').value=toLocal(v.start);keep();kick()});$('#s0').onclick=()=>{v.start=sim.dS;$('#st').value=toLocal(v.start);keep();kick()};
+ $('#dk').oninput=e=>{v.dark=+e.target.value;keep();kick()};$('#op').oninput=e=>{v.op=+e.target.value;keep();kick()};$('#lv').onchange=e=>{setPref('layerV',e.target.value);kick()};$('#hl').onchange=e=>{v.halt=e.target.checked;keep();kick()};$('#ins').onchange=e=>{v.inset=e.target.checked;keep();kick()};$('#lin').onchange=e=>{v.line=e.target.checked;keep();kick()};
+ const lock=async m=>{mode=m;$('#an').disabled=$('#ex').disabled=$('#vp').disabled=$('#vf').disabled=!!m;try{if(m)VS.wl=await navigator.wakeLock?.request('screen');else VS.wl?.release()}catch(e){}};
+ const seek0=()=>new Promise(r=>{vid.pause();if(vid.currentTime<.01)return r();vid.addEventListener('seeked',r,{once:true});vid.currentTime=0});
+ const each=fn=>new Promise(done=>{const end=()=>{vid.removeEventListener('ended',end);done()};vid.addEventListener('ended',end);const rv=!!vid.requestVideoFrameCallback;const f=(n,m)=>{if(!alive||!mode||vid.ended)return end();fn(rv?m.mediaTime:vid.currentTime);rv?vid.requestVideoFrameCallback(f):requestAnimationFrame(f)};rv?vid.requestVideoFrameCallback(f):requestAnimationFrame(f)});
+ $('#an').onclick=async()=>{if(mode)return;await lock('an');await seek0();vid.muted=true;const M=motionTracker(vid.videoWidth,vid.videoHeight),out=[];let lt=-1;
+  const run=each(t=>{if(t<=lt)return;lt=t;out.push([+t.toFixed(3),...M(vid)]);if(alive)$('#as').textContent=`Auswertung ${Math.round(t/dur()*100)} %`});await vid.play().catch(()=>{});await run;vid.pause();if(!alive){mode='';return}
+  if(out.length>5){v.motion=out.filter((_,i)=>i%Math.max(1,Math.round(out.length/dur()/15))===0||i===out.length-1);$('#as').textContent='Ausgewertet';keep()}else $('#as').textContent='Auswertung nicht möglich';await lock('');vid.currentTime=0;kick()};
+ $('#ex').onclick=async()=>{if(mode)return;let rec;await lock('ex');await seek0();draw();let dest;try{if($('#snd').checked){audioCtx=audioCtx||new(window.AudioContext||window.webkitAudioContext)();await audioCtx.resume();audioSrc=audioSrc||audioCtx.createMediaElementSource(vid);audioSrc.disconnect();audioSrc.connect(audioCtx.destination);dest=audioCtx.createMediaStreamDestination();audioSrc.connect(dest);vid.muted=false}else vid.muted=true}catch(e){dest=null}
+  try{rec=recorder(cv,dest?.stream)}catch(e){toast(e.message);await lock('');return}
+  const run=each(t=>{draw();if(alive)$('#es').textContent=`${Math.round(t/dur()*100)} %`});try{await vid.play()}catch(e){vid.muted=true;await vid.play().catch(()=>{})}await run;const b=await rec.stop();if(!alive){mode='';return}await lock('');$('#vp').textContent='Abspielen';
+  if(b.size<1000){$('#es').textContent='Der Browser hat kein Video geliefert.';return}$('#es').innerHTML=`<button class="pri" id="ed2">Video sichern (${(b.size/1e6).toFixed(1)} MB)</button>`;$('#ed2').onclick=()=>giveFile(b,fname(T.name)+'_Geruch'+ext(b))};
+ tileCb=kick;const vis=()=>{if(document.hidden&&mode==='ex')toast('Bitte die App offen lassen, sonst stockt die Aufnahme.')};document.addEventListener('visibilitychange',vis);
+ stopView=()=>{alive=false;vid.pause();vid.dispatchEvent(new Event('ended'));tileCb=()=>{};document.removeEventListener('visibilitychange',vis);cancelAnimationFrame(raf);if(dirty)save('trails',T).then(()=>autoSave(true))};
+ if(VS.url&&vid.readyState>=2)setup()};
+/* Globale Bildverschiebung zwischen zwei Bildern über Zeilen- und Spaltenprofile, als Anteil der langen Bildseite */
+function motionTracker(vw,vh){const L=192,s=L/Math.max(vw,vh),W=Math.round(vw*s),H=Math.round(vh*s),k=document.createElement('canvas');k.width=W;k.height=H;const c=k.getContext('2d',{willReadFrequently:true});let pc,pr,X=0,Y=0;
+ const hp=a=>{const n=a.length,o=new Float32Array(n);for(let i=0;i<n;i++){let q=0,m=0;for(let j=Math.max(0,i-8);j<=Math.min(n-1,i+8);j++){q+=a[j];m++}o[i]=a[i]-q/m}return o};
+ const sh=(a,b)=>{const n=a.length,m=Math.min(24,n>>2),e=[];for(let d=-m;d<=m;d++){let q=0,z=0;for(let i=Math.max(0,d);i<Math.min(n,n+d);i++){const v=b[i]-a[i-d];q+=v*v;z++}e.push(q/z)}let i=e.indexOf(Math.min(...e)),r=i-m;if(i>0&&i<e.length-1){const g=e[i-1]-2*e[i]+e[i+1];if(g>1e-9)r+=.5*(e[i-1]-e[i+1])/g}return r};
+ return v=>{c.drawImage(v,0,0,W,H);const d=c.getImageData(0,0,W,H).data,C=new Float32Array(W),H2=Math.round(H*.45),Rw=new Float32Array(H2),lim=H*.6;for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=(y*W+x)*4,g=d[i]*.3+d[i+1]*.59+d[i+2]*.11;if(y<lim)C[x]+=g/lim;if(y<H2)Rw[y]+=g/W}
+  const a=hp(C),b=hp(Rw);if(pc){X+=sh(pc,a)/L;Y=Y*.985+sh(pr,b)/L}pc=a;pr=b;return[+X.toFixed(4),+Y.toFixed(4)]}}
+
+VIEWS.dogs=()=>{
+ $('#app').innerHTML=`<div class="stack"><div class="row sp"><h1>Suchhunde</h1><button class="pri" id="nd">Neuer Hund</button></div><div id="df"></div>
+ ${S.dogs.map(d=>{const L=S.trails.filter(t=>t.dogId===d.id),km=L.reduce((a,t)=>a+(t.len||0),0),f=L.filter(t=>t.result==='gefunden').length,r=L.filter(t=>t.result).length;return`<div class="box stack"><div class="row sp"><h2>${esc(d.name)}</h2><button data-e="${esc(d.id)}">Bearbeiten</button></div><p class="mut">${esc([d.breed,d.born?'geboren '+d.born.split('-').reverse().join('.'):'',d.handler?'Hundeführer: '+d.handler:'',d.stage].filter(Boolean).join(' · '))||'Noch keine Angaben'}</p>${d.notes?`<p>${esc(d.notes)}</p>`:''}<dl><div><dt>Trails</dt><dd>${L.length}</dd></div><div><dt>Strecke</dt><dd>${fLen(km)}</dd></div><div><dt>Selbständig gefunden</dt><dd>${r?`${f} von ${r}`:'offen'}</dd></div><div><dt>Schwierigkeit im Mittel</dt><dd>${L.length?(L.reduce((a,t)=>a+t.level,0)/L.length).toFixed(1):'offen'}</dd></div></dl><div><button data-t="${esc(d.id)}">Trails zeigen</button></div></div>`}).join('')||'<p class="mut">Noch kein Hund erfasst.</p>'}</div>`;
+ const form=d=>{const n=!d;d=d||{id:uid(),name:''};$('#df').innerHTML=`<form class="box stack" id="dfm"><h2>${n?'Neuer Hund':'Hund bearbeiten'}</h2><div class="grid"><label>Name<input id="d_name" required value="${esc(d.name)}"></label><label>Rasse<input id="d_breed" value="${esc(d.breed)}"></label><label>Geboren am<input type="date" id="d_born" value="${esc(d.born)}"></label><label>Hundeführer<input id="d_handler" value="${esc(d.handler)}"></label><label>Ausbildungsstand<input id="d_stage" value="${esc(d.stage)}"></label><label class="full">Bemerkungen<textarea id="d_notes" rows="2">${esc(d.notes)}</textarea></label></div><div class="row"><button class="pri">Speichern</button><button type="button" id="dc">Abbrechen</button>${n?'':'<button type="button" class="warn" id="dd">Hund löschen</button>'}</div></form>`;
+  $('#df').scrollIntoView();$('#dc').onclick=()=>$('#df').innerHTML='';$('#dfm').onsubmit=async e=>{e.preventDefault();const o={id:d.id};for(const k of['name','breed','born','handler','stage','notes'])o[k]=$('#d_'+k).value.trim();if(!o.name)return;if(await save('dogs',o)){await load();await autoSave();go('dogs')}};
+  if(!n)$('#dd').onclick=async()=>{const c=S.trails.filter(t=>t.dogId===d.id).length;if(!confirm(`"${d.name}" löschen? ${c} Trails bleiben ohne Hund erhalten.`))return;await DB.del('dogs',d.id);await load();if(BK.dir)await autoSave();else mark(false);if(S.filter===d.id)S.filter='';go('dogs')}};
+ $('#nd').onclick=()=>form();$('#app').querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>form(S.dogs.find(d=>d.id===b.dataset.e)));$('#app').querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{S.filter=b.dataset.t;go('trails')})};
+
+VIEWS.more=async()=>{
+ const bytes=new Blob([JSON.stringify([S.trails,S.dogs])]).size;let q=null;try{q=await navigator.storage?.estimate?.()}catch(e){}if(S.view!=='more')return;
+ 
+ const pc=q?.quota?q.usage/q.quota*100:0;
+ $('#app').innerHTML=`<div class="stack"><h1>Mehr</h1>
+ <div class="box stack"><h2>Sicherung</h2><p>Trails und Hunde liegen im Speicher dieses Browsers. Videos werden nicht gespeichert.</p></div>${backupBox()}<div class="box stack"><p class="sm">Letzte Sicherung: ${BK.last?fDate(BK.last)+' '+fTime(BK.last):'noch keine'}</p><div class="row"><button type="button" data-b="man">Sicherung erstellen</button><button type="button" data-b="imp">Sicherung einlesen</button></div>
+ <p class="sm">${S.trails.length} Trails, ${S.dogs.length} Hunde, ${(bytes/1e6).toFixed(2)} MB${q?.quota?`. Speicher zu ${pc<1?'unter 1':pc.toFixed(0)} % belegt`:''}.</p>${q?.quota?`<div class="bar"><i style="width:${clamp(pc,1,100)}%;background:${pc>85?'var(--bad)':pc>70?'var(--voc)':'var(--dog)'}"></i></div>`:''}${pc>85?'<p class="err">Der Speicher ist fast voll. Jetzt sichern und alte Trails löschen.</p>':pc>70?'<p class="note">Der Speicher ist zu über 70 % belegt. Bald sichern und alte Trails löschen.</p>':''}</div>
+ <div class="box stack"><h2>Hilfe</h2><p>Alle Einstellungen, Basiswerte und Rechenwege der App, mit Angabe, was belegt und was angenommen ist.</p><div><button type="button" class="pri" id="hb">Hilfe öffnen</button></div><p class="note">Hinweis: Die Simulation veranschaulicht, sie misst nicht. Für Entscheide in einem Ernstfall ist sie nicht geeignet.</p></div>
+ <div class="box stack"><h2>Auf den Startbildschirm</h2><p>iPhone: In Safari auf Teilen tippen, dann "Zum Home-Bildschirm". Android: In Chrome das Menü mit den drei Punkten öffnen, dann "Zum Startbildschirm hinzufügen".</p><p class="note">Hinweis: Auf dem iPhone zuerst zum Home-Bildschirm hinzufügen und erst dann Trails erfassen. Safari und die App auf dem Home-Bildschirm haben getrennte Speicher.</p></div>
+ <div class="box stack"><h2>Quellen</h2><p class="sm">Wetter und Ortssuche: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0, gratis für nicht kommerzielle Nutzung). Luftbild und Landeskarte: © <a href="https://www.swisstopo.admin.ch/" target="_blank" rel="noopener">swisstopo</a>, nur Schweiz. Karten: © <a href="https://www.bergfex.ch/" target="_blank" rel="noopener">bergfex</a>, © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap-Mitwirkende</a>.</p><p class="sm">Gelände: © <a href="https://mapterhorn.com/attribution" target="_blank" rel="noopener">Mapterhorn</a>. Messwerte: MeteoSchweiz. Gebäude, Strassen und Hecken: OpenStreetMap. Ortsnamen: swisstopo und OpenStreetMap. An diese Dienste gehen nur Koordinaten und Zeitraum. Namen, Notizen und Videos verlassen das Handy nicht.</p><p class="sm mut">Version ${VERSION}</p></div></div>`;$('#hb').onclick=()=>{S.back='more';go('help')}};
+
+/* ---------- Hilfe: Werte kommen wo möglich direkt aus dem Programm ---------- */
+VIEWS.help=()=>{
+ const n=(v,d=1)=>(+v).toFixed(d),h=m=>m<2880?n(m/60,0)+' h':n(m/1440,0)+' Tage',tb=(H,L)=>`<div style="overflow-x:auto"><table class="ht"><thead><tr>${H.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${L.map(l=>`<tr>${l.map((x,i)=>i?`<td>${x}</td>`:`<th scope="row">${x}</th>`).join('')}</tr>`).join('')}</tbody></table></div>`,li=L=>`<ul>${L.map(x=>`<li>${x}</li>`).join('')}</ul>`,ol=L=>`<ol>${L.map(x=>`<li>${x}</li>`).join('')}</ol>`;
+ const X=(T,rh,ws,rad,uv,rain=0)=>({T,rh,ws,rad,uv,rain,gust:ws*1.5,cloud:20,gt:null}),act=d=>actOf(d*1440,d*1440),wet=[['Kühl, feucht, bedeckt',X(8,90,8,80,0)],['Mild, trocken, Sonne',X(18,60,10,600,4)],['Hitzetag, Mittag',X(31,35,8,850,8)],['Nach Hitzetag, 4 Uhr',X(18,75,4,0,0)],['Frostnacht',X(-5,85,5,0,0)]];
+ const P=[
+ ['Kurzanleitung',ol(['Unter "Trails" auf "Neuer Trail" tippen und den GPX-Track der Versteckperson laden.','Ort, Startzeit und Wetter füllt die App selbst aus. Startzeit prüfen, Umgebung wählen, speichern.','Unter "Simulation" zeigt die App den aktuellen Stand. Mit den Tasten 1 h bis 3 Wochen oder dem Feld "Zeitpunkt" siehst du die Prognose für später.','Nach der Suche "Hundetrack hochladen" antippen. Die App rechnet den Stand beim Hundestart und friert ihn als Schlussergebnis ein.','Bei Bedarf Bild oder Animation speichern oder die Geruchsverteilung unter "Video" in deine Aufnahme einblenden.'])],
+ ['Einstellungen beim Trail',tb(['Feld','Wirkung'],[
+  ['Track der Versteckperson','Grundlage der Simulation. Bis 25 MB, lange Tracks werden auf '+MAXPTS+' Punkte gekürzt.'],
+  ['Track des Hundes','Erst nach der Suche laden. Damit endet die Prognose.'],
+  ['Ort','Kommt aus den Koordinaten. Ohne GPX dient er für die Wettersuche.'],
+  ['Spur gelegt am','Startzeit der Versteckperson. Reihenfolge: Zeit im GPX, dann Datum mit Uhrzeit im Namen, dann Dateikopf oder Erstellzeit minus Gehzeit mit '+n(WALK*3.6)+' km/h. Zeiten vor 2010 gelten als Platzhalter.'],
+  ['Spuralter beim Hundestart','Erscheint mit dem Hundetrack. Höchstens 4 Wochen.'],
+  ['Umgebung','Bestimmt, wie viel Wind am Boden ankommt (siehe Wind).'],
+  ['Wetter von Hand','Ein fester Wert für die ganze Zeit. Feuchte ohne Angabe 70 %, Böen 1.5 mal Wind, keine Sonnenstrahlung.'],
+  ['Schwierigkeit, Untergrund, Geruchsgegenstand, Ergebnis, Namen, Bemerkungen','Nur zur Dokumentation. Sie ändern die Rechnung nicht. Den Belag nimmt die App aus OpenStreetMap.']])],
+ ['Karte und Anzeige',tb(['Einstellung','Wirkung','Vorgabe'],[
+  ['Karte',Object.values(LAY).map(q=>q[0]).join(', '),'Dunkles Raster'],['Karte abdunkeln','Teilchen sind auf hellen Karten besser sichtbar','ein'],['Hangneigung zeigen','Färbt steile Hänge von Gelb über Orange bis Rot (bergfex, ganz Europa). Flachere Hänge bleiben ungefärbt, zählen in der Rechnung aber mit','aus'],['Luftströmung zeigen','Pfeile für Wind und Hangwind am Boden','aus'],['Geruchsband zeigen','Gestrichelte Linie in der Mitte der Teilchenwolke','ein'],['Schwierige Stellen zeigen','Nummern auf der Karte, Erklärung in der Liste','ein'],['Mit Messwerten statt Modell rechnen','Ersetzt vergangene Stunden durch Werte der Messstation','aus']])+
+  '<p>Orange Punkte sind Rafts am Boden, gelbe Punkte VOCs in der Luft, Türkis ist der Hund. Je blasser ein Punkt, desto weniger Geruch.</p>'],
+ ['Was die Kennzahlen bedeuten',tb(['Anzeige','Bedeutung'],[
+  ['Geruch noch vorhanden','Anteil der Rafts, der nicht zerfallen oder weggespült ist.'],['Jetzt am Boden verfügbar','Wie viel davon gerade riechbar sein dürfte. Gut über 70 %, mittel über 40 %, sonst gering.'],['Belag in der Sonne','Geschätzte Temperatur von besonntem Belag.'],['VOCs und Rafts reichen bis','85 % der Teilchen liegen näher an der Spur als dieser Wert.'],['Beste und schlechteste Stunde','Verfügbarkeit am Boden in den nächsten 24 Stunden. Erscheint nur bei deutlichem Unterschied.'],['Hund neben der Spur','Mittlerer und grösster Abstand. Dazu der Anteil auf der windabgewandten Seite, gezählt ab 1.5 m Abstand.'],['Näher am Geruchsband','Anteil der Strecke, auf der der Hund näher am Band als an der gelaufenen Spur war.']])],
+ ['Rafts und VOCs','<p>Die Simulation beschreibt nur den Geruch: Verteilung, Veränderung, Verwirbelung und Verschwinden. Wer danach sucht, spielt keine Rolle. Sie lässt sich auch für die Spur eines vermissten Tiers verwenden. Die Werte sind aber an Hautschüppchen des Menschen angelehnt, für Haare, Urin oder Duftdrüsen gibt es keine eigenen.</p><p>Ein typisches Hautschüppchen misst etwa 40 x 30 x 2 Tausendstelmillimeter. Ein Mensch verliert 30 bis 90 mg pro Stunde (Weschler und andere, 2011).</p><p>Rafts sind Hautschüppchen. Sie fallen nahe an der Spur zu Boden. VOCs sind flüchtige Verbindungen, die sich laufend daraus lösen und mit der Luft ziehen.</p>'+tb(['Basiswert','Wert','Herkunft'],[
+  ['Gezeichnete Teilchen','14 pro Meter, je Sorte 1500 bis 5000','Darstellung'],['Verteilung','70 % nach Strecke, 30 % nach Zeit. Wo die Person steht, liegt mehr','Annahme'],['Halt der Versteckperson','ab 20 Sekunden im Umkreis von 2.5 m','Annahme'],['Mittlere Lebensdauer eines VOC in der Rechnung',n(TAU)+' Sekunden, in klaren Nächten bis 6 mal länger, bei Regen kürzer','Annahme'],['Leicht bewegliche Rafts','35 %, der Rest wandert rund 17 mal langsamer','Annahme']])],
+ ['Alter und Zerfall',tb(['Anteil','Halbwertszeit','Herkunft'],[['60 % rasch',h(HF),'Annahme'],['33 % langsam',h(HSL),'Annahme'],['7 % beständig, hitzefest',h(HP),'Annahme']])+'<p>Die Halbwertszeiten der ersten beiden Anteile gelten bei 10 °C. Der beständige Teil altert unabhängig vom Wetter.</p>'+tb(['Alter bei 10 °C','noch vorhanden'],[['6 Stunden',.25],['1 Tag',1],['2 Tage',2],['1 Woche',7],['2 Wochen',14],['3 Wochen',21]].map(([a,d])=>[a,fPc(act(d))]))+
+  '<p>Der Zerfall läuft doppelt so schnell je 12 °C mehr Bodentemperatur. Trockene Luft, Wind und UV beschleunigen ihn (UV: 12 % je Stufe des UV-Index). Der Faktor liegt immer zwischen 0.15 und 16.</p><p>Belegt ist: Menschlicher Geruch kann grosse Hitze überstehen. In einer tschechischen Studie erkannten Hunde Geruch von Stahlrohren nach 900 °C noch in 5 von 15 Proben, nach 1000 °C in keiner. Wie lange eine Spur im Gelände suchbar bleibt, ist umstritten. Drei Wochen alte Spuren stützen sich auf Berichte aus der Praxis. Im Labor waren Geruchsstoffe auf Gaze nach fast drei Monaten noch messbar, allerdings geschützt vor Wetter. UV-Licht verändert das Geruchsprofil nachweislich.</p>'],
+ ['Temperatur, Sonne und Schatten','<p>Belag wird in voller Sonne bis 28 °C wärmer als die Luft, Wind senkt den Wert. Für Wiese nimmt die App die Bodentemperatur des Wetterdienstes. Schatten kommt von Gebäuden im Umkreis von 14 m auf der Südost-, Süd- oder Südwestseite und vom Wald. Voller Schatten hält 85 % der Sonne ab.</p>'+tb(['Beispiel','Belag °C','da auf Belag','da auf Wiese','Zerfall Belag'],wet.map(([a,x])=>{const q=surfT(x,1,0),w=surfT(x,0,0);return[a,n(q,0),fPc(availF(x,q)),fPc(availF(x,w)),'x '+n(decS(x,q,0,x.ws/3.6*.55))]}))+'<p>"Da" heisst: am Boden verfügbar. Die Tabelle rechnet die App mit ihren aktuellen Formeln. Die Verfügbarkeit sinkt um 37 °C Bodentemperatur stark und unter 4 °C allmählich, weil Bakterien dann ruhen. Kühlt heisser Boden ab, steigt sie wieder. Der zerfallene Teil kommt nicht zurück.</p><p>Bei warmer, trockener Luft streut der Geruch breiter, bis 2.6 mal seitlich. Darauf deutet die Studie von Jinn, Connor und Jacobs hin: Bei kühler, feuchter Luft lag die Suche näher an der Spur. Wie viel breiter, ist angenommen.</p><p class="note">Hinweis: Für Suchhunde ist Hitze über 27 °C eine Belastung für den Kreislauf. Die Prognose geht darauf nicht ein.</p>'],
+ ['Wind','<p>Der Wetterdienst liefert den Wind auf 10 m Höhe. Am Boden kommt nur ein Teil an:</p>'+tb(['Umgebung','mit Gebäudedaten','ohne Gebäudedaten'],Object.keys(TERR).map(k=>[TERR[k][0],n(TERRG[k]*100,0)+' %',n(TERR[k][1]*100,0)+' %']))+'<p>Mit Gebäudedaten ist der Anteil höher, weil die App den Windschatten dann selbst rechnet.</p>'+li(['Der Wind strömt um Gebäude herum. Dahinter liegt auf 28 m Windschatten, direkt am Haus bleiben 30 % Wind. Hinter Hecken und Mauern reicht er 10 m, dort bleiben 55 %. Im Wald bleiben 40 %.','Unter 1.6 m/s am Boden dreht die Richtung in der Rechnung zunehmend. Prof. Nik Klever fand 2023, dass in 82 % seiner Messreihen Schwachwind unter 1.5 m/s überwog und Wetterdienstdaten dann nicht zum Ort passen.','Rafts wandern ab 1.6 m/s Böe am Boden. Je weiter sie schon gewandert sind, desto fester sitzen sie. Die Verwehung steigt überproportional mit dem Wind und nimmt mit der Zeit im Wind ab. Was in der ersten Stunde nicht fortgeht, bleibt eher liegen. Ein stärkerer Sturm löst wieder mehr. Das folgt Windkanalversuchen mit Partikeln von 4 bis 22 Tausendstelmillimetern. Dort war der Unterschied zwischen Wiese und Beton klein, darum rechnet die App auf Belag nur 20 % mehr. Hautschüppchen sind grösser und flach, ihr Verhalten kann abweichen.','Hecken, Wald, Wasser und Hauswände halten Rafts fest. Auf Strassen mit Verkehr wirbeln Fahrzeuge sie von 6 bis 22 Uhr auf.','An Kreuzungen streut der Geruch im Umkreis von 16 m breiter, in der Mitte bis 2.3 mal.','Auch bei kräftigem Wind schwankt die Richtung etwas. Darum fächert sich der Geruch immer auf.','Geruch zieht in Paketen. Ab 1 m Abstand entstehen Lücken. Ab 10 m sind je nach Wind 65 bis 80 % der Pakete leer. In einem Feldversuch mit Ersatzstoff war in 10 bis 20 m Abstand nur rund 20 % der Zeit etwas messbar. Wo die Lücken liegen, ist zufällig gezeichnet.'])],
+ ['Gelände, Hangwind und Senken',li(['Sonne erwärmt Hänge, Luft steigt auf. In klaren Nächten fliesst Kaltluft abwärts. Ab 35 % Steigung wirkt der Effekt voll. Starker Wind überdeckt ihn.','Senken und Kuppen erkennt die App im Vergleich zur Umgebung von rund 35 m. In Senken ist der Wind bis 50 % schwächer, auf Kuppen bis 25 % stärker. In klaren Nächten staut sich dort Kaltluft und mit ihr Geruch.','Das Höhenraster hat 6 m Abstand oder mehr. Gräben, Bordsteine und Mauern sind darin nicht sichtbar.','Alle Stärken sind Annahmen. Die Richtung, tags aufwärts und nachts abwärts, ist gut bekannt.'])],
+ ['Regen, Nässe und Frost',li(['Ab 0.1 mm pro Stunde oder über 93 % Feuchte wird der Boden nass. Nässe hält Rafts bis zu 90 % fester und trocknet innert Stunden ab.','Ab 1 mm pro Stunde wäscht Regen Geruch aus, auf Belag rund 5 mal stärker als auf Wiese.','Ab 2 mm pro Stunde schwemmt er Rafts hangabwärts, auf Belag 4 mal weiter. Strassenschächte kennt die App nicht.','Regen verkürzt die Lebensdauer der VOCs in der Luft.','Frost konserviert: Der Zerfall wird langsam, gleichzeitig ist weniger Geruch verfügbar.','Schnee behandelt die App wie Niederschlag, nicht als Decke über der Spur.','Alle Zahlen sind Annahmen.'])],
+ ['Schwierige Stellen',tb(['Stelle','Wann sie erscheint'],[['Kreuzung, Einmündung','Mindestens 3 Arme, davon eine befahrbare Strasse, höchstens 12 m neben der Spur'],['Windkante','Wind über 8 km/h und Wechsel von Windschatten zu freiem Wind auf 14 m'],['Hauswand, Hecke, Mauer','Bis 6 m auf der windabgewandten Seite, Wind über 6 km/h, ab 8 m Länge'],['Heisser Belag','Über 38 °C, ab 15 m Länge'],['Strasse mit Verkehr','Ab 5 m auf einer Hauptstrasse'],['Senke','Klare Nacht mit Kaltluft, ab 10 m Länge']])+'<p>Die Liste zeigt höchstens 12 Stellen und gilt für den gewählten Zeitpunkt.</p>'],
+ ['Wetterdaten und Prognose',li(['Quelle ist Open-Meteo, stündlich: Temperatur, Feuchte, Regen, Wind, Böen, Strahlung, Bewölkung, Bodentemperatur und UV-Index. Für Spuren, die älter als rund 80 Tage sind, kommt ein Archiv zum Zug. Vor 2022 fehlen darin Bodentemperatur und UV-Index.','Solange kein Hundetrack da ist, holt die App das Wetter neu, sobald es älter als 1 Stunde ist und die Simulation offen ist.','Die Wetterprognose reicht 14.9 Tage voraus, die Simulation höchstens '+MAXAGE/864e5+' Tage ab Spurbeginn. Je weiter voraus, desto unsicherer.','Mit dem Hundetrack bleibt das Wetter eingefroren. Nach einem Update der App kann ein altes Schlussergebnis anders aussehen, weil die neue Version anders rechnet.','Messstation: die nächste von MeteoSchweiz mit Winddaten, höchstens 30 km entfernt, nur Schweiz. Gemessene Werte zählen nur für vergangene Stunden.'])],
+ ['Video',tb(['Einstellung','Bereich oder Wirkung'],[['Video beginnt um','Verbindet das Video mit der Zeit im Track. Fein in Schritten von 1 s'],['Position auf dem Weg','-40 bis 40 m'],['Seitlich','-15 bis 15 m'],['Blickrichtung','-180 bis 180 Grad'],['Neigung nach unten','-30 bis 60 Grad'],['Drehung','-25 bis 25 Grad'],['Kamerahöhe','0.5 bis 3 m'],['Blickwinkel','35 bis 120 Grad'],['Ausrichtepunkte','Merken die Ausrichtung zu einem Zeitpunkt. Dazwischen rechnet die App die Übergänge'],['Kamerabewegung auswerten','Folgt den Bewegungen im Bild. Danach mit Punkten korrigieren'],['Bild abdunkeln','0 bis 60 %'],['Stärke der Teilchen','20 bis 180 %'],['Karte im Video, Kleine Karte, Spurlinie, Halt beschriften, Ton übernehmen','Nur Anzeige und Export']])+'<p>Der Export dauert so lange wie das Video. Bildschirm und App müssen offen bleiben. Das Video selbst speichert die App nicht.</p>'],
+ ['Speicher und Sicherung',li(['Trails und Hunde liegen nur auf diesem Gerät, im Speicher des Browsers. Wer Browserdaten löscht, löscht auch sie.','Über eine Webadresse in Chrome auf Android oder am Computer kannst du einen Ordner wählen. Dann sichert die App jede Änderung dorthin.','Lokal geöffnet legt sie nach jedem Speichern eine Sicherung in Downloads ab. Diese liest du beim nächsten Mal wieder ein.','Trail löschen: In der Liste lange auf den Trail tippen oder unter "Bearbeiten" auf "Trail löschen". Ist ein Datenordner gewählt, entfernt die App ihn auch aus allen Sicherungen dort. Ist der Ordner gerade nicht erreichbar, holt sie es bei der nächsten Sicherung nach. Ohne Datenordner bleiben ältere Sicherungsdateien unverändert. Wer so eine Datei einliest, holt den Trail zurück.','Beim Einlesen überschreibt ein Trail aus der Sicherung den gleichen Trail in der App.','Ab 70 % belegtem Speicher kommt ein Hinweis, ab 85 % eine Warnung.','An fremde Dienste gehen Koordinaten, Kartenausschnitt und Zeitraum. Suchst du einen Ort von Hand, geht auch dieser Text an Open-Meteo. Namen, Notizen und Videos bleiben auf dem Gerät.'])],
+ ['Grenzen der Simulation',li(['Nicht enthalten sind parkierte Autos, Gebäudehöhen, Innenräume, Treppenhäuser, Unterführungen, Fremdgeruch und andere Personen.','Fehlende oder alte Einträge in OpenStreetMap fehlen auch hier.','GPS-Tracks weichen oft einige Meter ab, zwischen Häusern mehr. Kleine Abstände zwischen Hund und Spur sind darum nicht aussagekräftig.','Der Windeinfluss lässt sich nach Klever für einen Trail nicht berechnen. Die Karte zeigt eine mögliche Verteilung. Der echte Geruch kann anders liegen.','Für Entscheide in einem Ernstfall ist die App nicht geeignet.'])],
+ ['Quellen (Auswahl)','<p>Die Fachquellen stützen einzelne Aussagen. Die Zahlenwerte im Modell sind Annahmen, wo es in dieser Hilfe so steht. Dazu kommen Erfahrungen aus der Praxis.</p>'+li([['Jinn, Connor, Jacobs (2020): Umgebung und Geruchsorientierung von Suchhunden','https://pubmed.ncbi.nlm.nih.gov/32940645/'],['Klever (2023): Einfluss meteorologischer Parameter auf das Mantrailing','https://www.researchgate.net/publication/374548798_Einfluss_meteorologischer_Parameter_auf_das_Mantrailing'],['Reddy, Murthy, Vergassola (2022): Geruch in turbulenter Luft','https://www.annualreviews.org/content/journals/10.1146/annurev-conmatphys-031720-032754'],['Chiacchia, Houlahan, Hostetter (2015): Suchbreite und Konvektion','https://pubmed.ncbi.nlm.nih.gov/25754903/'],['Rechtsübersicht zu Mantrailing, auch zu alten Spuren','https://pmc.ncbi.nlm.nih.gov/articles/PMC10570582/'],['Windkanalversuche zur Verwehung von Partikeln auf Gras und Beton (1993)','https://www.sciencedirect.com/science/article/abs/pii/0960168693903494'],['FBI (2005): Menschlicher Geruch, Beständigkeit auf Gaze','https://www.fbi.gov/about-us/lab/forensic-science-communications/fsc/april2005/research'],['Stabilität von menschlichem Geruch bei verschiedenen Umweltbedingungen (2009)','https://www.researchgate.net/publication/26796187_The_Stability_of_Collected_Human_Scent_Under_Various_Environmental_Conditions'],['Geruchspakete und Lücken im Wald und im Feld, Zusammenfassung','https://www.fullydrawnresearch.ai/intel/whitepapers/your-scent-is-a-torn-ribbon-not-a-cone'],['Windscapes and olfactory foraging (2017): Wind und Geruchsfäden','https://www.nature.com/articles/srep46332'],['Trail-Akademie Nord: Mantrailing und Wetter','https://trail-akademie-nord.de/trail-wetter-rechner/'],['Finderwille: Geruchsverteilung','https://www.finderwille-der-verein.de/wissen-and-forschung/geruchsverteilung/']].map(([a,u])=>`<a href="${u}" target="_blank" rel="noopener">${a}</a>`).concat('Tschechische Studie zu menschlichem Geruch auf erhitzten Stahlrohren, Czech Journal of Animal Science (2016)','Schettler: Artikel zu Geruch auf heissem Belag, Police1','Übersicht "Trails and Trailing", mit Angaben von Syrotuck'))+'<p>Datenquellen für Wetter, Karten und Gelände stehen unter "Mehr".</p>']];
+ $('#app').innerHTML=`<div class="stack"><div class="row sp"><h1>Hilfe</h1><button type="button" id="hz">Zurück</button></div><p>Tippe auf ein Thema. Angaben zu Version ${VERSION}.</p><label>In der Hilfe suchen<input type="search" id="hq" placeholder="z. B. Regen, Hecke, Sicherung" autocomplete="off"></label><p class="sm" id="hn" role="status"></p><div class="stack" id="hl" style="gap:10px">${P.map(([t,b])=>`<details class="box hd"><summary>${t}</summary><div class="stack" style="padding-top:8px">${b}</div></details>`).join('')}</div></div>`;
+ const D=[...document.querySelectorAll('.hd')];$('#hz').onclick=()=>go(S.back||'more');
+ $('#hq').oninput=e=>{const q=e.target.value.trim().toLowerCase();let k=0;for(const d of D){const y=!q||d.textContent.toLowerCase().includes(q);d.hidden=!y;d.open=!!q&&y&&q.length>2;k+=y}$('#hn').textContent=q?(k?`${k} ${k===1?'Thema':'Themen'} gefunden`:'Nichts gefunden. Versuche ein kürzeres Wort.'):''};
+ if(S.help){const d=D.find(d=>d.querySelector('summary').textContent===S.help);S.help=null;if(d){d.open=true;d.scrollIntoView()}}};
+
+/* ---------- Beispiel (frei erfunden) ---------- */
+function demo(){
+ const o=[47.4061,9.2952],m=[[0,0],[5,14],[10,28],[9,42],[3,55],[-3,66],[-4,76],[-14,79],[-10,94],[-8,99],[-26,102],[-31,116],[-40,121],[-50,117],[-58,110]],cs=Math.cos(o[0]*D);
+ const mk=(pts,t0,sp,j,hold)=>{const out=[];let t=t0;const r=rng(9);pts.forEach((p,i)=>{if(i){const a=pts[i-1],n=Math.max(1,Math.round(Math.hypot(p[0]-a[0],p[1]-a[1])/3));for(let k=1;k<=n;k++){const x=lerp(a[0],p[0],k/n)+(r()-.5)*j,y=lerp(a[1],p[1],k/n)+(r()-.5)*j;t+=Math.hypot(p[0]-a[0],p[1]-a[1])/n/sp*1000;out.push([o[0]+y/R,o[1]+x/R/cs,Math.round(t)])}}else out.push([o[0]+p[1]/R,o[1]+p[0]/R/cs,t]);if(i===hold){t+=30000;out.push([...out[out.length-1].slice(0,2),Math.round(t)])}});return{pts:out,raw:out.length}};
+ const start=new Date(2026,11,20,10,0,0).getTime(),vp=mk(m,start,1.2,.5,7),dogP=m.map((p,i)=>[p[0]+[0,3,4,6,7,5,3,1,4,5,2,3,1,1,0][i],p[1]+[0,0,1,1,0,-1,1,-2,0,1,-2,0,1,0,0][i]]),dog=mk(dogP,start+6e5,1.5,.8,-1);
+ const D1={id:'demo-hund',name:'Beispielhund',breed:'',handler:'',notes:'Frei erfunden, kann gelöscht werden.'};
+ return{dog:D1,trail:{id:'demo-trail',name:'Beispiel-Trail',dogId:D1.id,handler:'',vpName:'',place:'erfundene Strecke',start,age:10,level:2,terrain:'offen',ground:'',result:'gefunden',notes:'Frei erfundene Strecke und Wetterwerte.',article:'',vp,dogTrk:dog,len:mkTrack(vp.pts,o,0,1).len,wx:{src:'hand',got:0,h:[{t:start,T:1,rh:80,rain:0,ws:16,wd:270,gust:24,rad:60}]}}}}
+(async()=>{await DB.open();await dirInit();await load();S.cur=S.trails[0]?.id||null;go('trails')})();
+</script>
+</body>
+</html>
