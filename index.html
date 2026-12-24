@@ -75,7 +75,7 @@ input[type=radio]{width:22px;height:22px;min-height:22px;accent-color:var(--dog)
 <video id="vid" playsinline muted preload="auto" style="position:fixed;left:0;top:0;width:2px;height:2px;opacity:.01;pointer-events:none"></video>
 <script>
 'use strict';
-const VERSION='1.48',APP='ScentDrift';
+const VERSION='1.49',APP='ScentDrift';
 /* ---------- Hilfen ---------- */
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -537,6 +537,12 @@ const dogName=T=>S.dogs.find(d=>d.id===T.dogId)?.name||'';
 const LVL=['','sehr leicht','leicht','mittel','schwer','sehr schwer'];
 let stopView=()=>{};
 const TABS=[['trails','Trails'],['sim','Simulation'],['video','Video'],['dogs','Hunde'],['more','Mehr']];
+const welcome=()=>{try{if(localStorage.getItem('gs_welcome'))return}catch(e){return}
+ if(S.trails.length||S.dogs.length||BK.dir||gdOn())return;
+ const d=document.createElement('div');d.className='ab';d.setAttribute('role','dialog');d.setAttribute('aria-label','Willkommen bei ScentDrift');
+ d.innerHTML=`<div><img alt="ScentDrift" src="${LOGO()}"><h2>Willkommen bei ScentDrift</h2><p class="mut">Version ${VERSION}</p><p class="sm mut">© 2026 Nina Bütikofer</p><p class="sm">Die App läuft zuerst nur auf diesem Gerät. Du kannst gleich testen. Wähle jetzt einen Ordner, in dem die App deine Daten sichert, oder mache das später unter "Mehr".</p>${canDir()?'<button class="pri" id="wdir">Ordner für die Datenablage wählen</button>':'<p class="sm mut">Die Ordnerwahl gibt es in diesem Browser nicht. Unter "Mehr" kannst du Sicherungen als Datei speichern.</p>'}<button id="wlat">Zuerst ohne Ordner testen</button><button data-h="1. Einrichten und erster Start">Anleitung: Einrichten und erster Start</button><button data-h="3. So bedienst du die App">Anleitung: So bedienst du die App</button><button data-h="">Hilfe öffnen</button></div>`;
+ document.body.appendChild(d);const x=()=>{try{localStorage.setItem('gs_welcome','1')}catch(e){}d.remove()};
+ d.onclick=async e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='wlat')return x();if(b.id==='wdir'){await pickDir();if(BK.dir)x();return}S.back=S.view;S.help=b.dataset.h||null;x();go('help')}};
 function go(v){stopView();stopView=()=>{};S.view=v;$('#nav').innerHTML=TABS.map(([k,n])=>`<button data-v="${k}" ${k===(v==='edit'?'trails':v==='help'?'more':v)?'aria-current="page"':''}>${n}</button>`).join('');scrollTo(0,0);VIEWS[v]()}
 $('#nav').onclick=e=>{const b=e.target.closest('[data-v]');if(b)go(b.dataset.v)};
 const cur=()=>S.trails.find(t=>t.id===S.cur);
@@ -967,7 +973,7 @@ function demo(){
  const D1={id:'demo-hund',name:'Beispielhund',breed:'',handler:'',notes:'Frei erfunden, kann gelöscht werden.'};
  return{dog:D1,trail:{id:'demo-trail',name:'Beispiel-Trail',dogId:D1.id,handler:'',vpName:'',place:'erfundene Strecke',start,age:10,level:2,terrain:'offen',ground:'',result:'gefunden',notes:'Frei erfundene Strecke und Wetterwerte.',article:'',vp,dogTrk:dog,len:mkTrack(vp.pts,o,0,1).len,wx:{src:'hand',got:0,h:[{t:start,T:1,rh:80,rain:0,ws:16,wd:270,gust:24,rad:60}]}}}}
 if('serviceWorker' in navigator&&/^https?:/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
-(async()=>{await DB.open();await dirInit();await load();S.cur=S.trails[0]?.id||null;if(gdOn()){GD.state='login';gdLoadLib().catch(()=>{})}else if(!GD.en)GD.state='off';go('trails')})();
+(async()=>{await DB.open();await dirInit();await load();S.cur=S.trails[0]?.id||null;if(gdOn()){GD.state='login';gdLoadLib().catch(()=>{})}else if(!GD.en)GD.state='off';go('trails');welcome()})();
 </script>
 </body>
 </html>
