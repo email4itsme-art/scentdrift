@@ -72,7 +72,7 @@ input[type=radio]{width:22px;height:22px;min-height:22px;accent-color:var(--dog)
 <video id="vid" playsinline muted preload="auto" style="position:fixed;left:0;top:0;width:2px;height:2px;opacity:.01;pointer-events:none"></video>
 <script>
 'use strict';
-const VERSION='1.29',APP='ScentDrift';
+const VERSION='1.31',APP='ScentDrift';
 /* ---------- Hilfen ---------- */
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -777,9 +777,9 @@ VIEWS.dogs=()=>{
 VIEWS.more=async()=>{
  const bytes=new Blob([JSON.stringify([S.trails,S.dogs])]).size;let q=null;try{q=await navigator.storage?.estimate?.()}catch(e){}if(S.view!=='more')return;
  
- const pc=q?.quota?q.usage/q.quota*100:0;
+ const pc=q?.quota?q.usage/q.quota*100:0,bb=backupBox();
  $('#app').innerHTML=`<div class="stack"><h1>Mehr</h1>
- <div class="box stack"><h2>Sicherung</h2><p>Trails und Hunde liegen im Speicher dieses Browsers. Videos werden nicht gespeichert.</p></div>${backupBox()}<div class="box stack"><p class="sm">Letzte Sicherung: ${BK.last?fDate(BK.last)+' '+fTime(BK.last):'noch keine'}</p><div class="row"><button type="button" data-b="man">Sicherung erstellen</button><button type="button" data-b="imp">Sicherung einlesen</button></div>
+ <div class="box stack"><h2>Sicherung</h2><p>Trails und Hunde liegen im Speicher dieses Browsers. Videos werden nicht gespeichert.</p></div>${bb}<div class="box stack"><p class="sm">Letzte Sicherung: ${BK.last?fDate(BK.last)+' '+fTime(BK.last):'noch keine'}</p>${bb.includes('data-b="man"')?'':'<div class="row"><button type="button" data-b="man">Sicherung erstellen</button><button type="button" data-b="imp">Sicherung einlesen</button></div>'}
  <p class="sm">${S.trails.length} Trails, ${S.dogs.length} Hunde, ${(bytes/1e6).toFixed(2)} MB${q?.quota?`. Speicher zu ${pc<1?'unter 1':pc.toFixed(0)} % belegt`:''}.</p>${q?.quota?`<div class="bar"><i style="width:${clamp(pc,1,100)}%;background:${pc>85?'var(--bad)':pc>70?'var(--voc)':'var(--dog)'}"></i></div>`:''}${pc>85?'<p class="err">Der Speicher ist fast voll. Jetzt sichern und alte Trails löschen.</p>':pc>70?'<p class="note">Der Speicher ist zu über 70 % belegt. Bald sichern und alte Trails löschen.</p>':''}</div>
  <div class="box stack"><h2>Abgleich mit Google Drive</h2><p>Gleicht Trails und Hunde zwischen deinen Geräten ab, zum Beispiel Laptop und Handy. Die App legt dafür in deinem Google Drive den Ordner "ScentDriftData" an. Sie sieht nur Dateien, die sie selbst dort angelegt hat. Videos werden nicht abgeglichen. Mehr dazu in der Hilfe unter "6. Abgleich mit Google Drive".</p>${GD_DEFAULT?'':`<label>Client-ID (deine eigene App-ID bei Google, siehe Hilfe Kapitel 8)<input id="gdid" value="${esc(GD.id)}" placeholder="1234...apps.googleusercontent.com" autocomplete="off" autocapitalize="off" spellcheck="false" ${gdOn()?"readonly":""}></label>`}<div class="row">${GD_DEFAULT?`<button type="button" class="pri" id="gden" ${GD.en?'hidden':''}>Mit Google Drive verbinden</button>`:`<button type="button" class="pri" id="gdsv" ${gdOn()?'hidden':''}>Client-ID speichern</button>`}<button type="button" class="pri" id="gdgo" ${gdOn()?'':'hidden'}>Bei Google anmelden</button><button type="button" id="gdoff" ${gdOn()?'':'hidden'}>Trennen und Client-ID ändern</button></div><p class="sm" id="gdst" role="status"></p></div>
  <div class="box stack"><h2>Hilfe</h2><p>Anleitung, Einstellungen, Basiswerte und Rechenwege der App, mit Angabe, was belegt und was angenommen ist.</p><div><button type="button" class="pri" id="hb">Hilfe öffnen</button></div><p class="note">Hinweis: Die Simulation veranschaulicht, sie misst nicht. Für Entscheide in einem Ernstfall ist sie nicht geeignet.</p></div>
@@ -882,9 +882,12 @@ VIEWS.help=()=>{
   'Trage bei "Autorisierte JavaScript-Quellen" die Adresse ein, unter der du die App öffnest, ohne Pfad und ohne Schrägstrich am Ende. Beispiel: <b>https://email4itsme-art.github.io</b>. Wer die App auf einer anderen Webseite öffnet, trägt dort diese Adresse ein. Bei Weiterleitungs-URIs trägst du nichts ein.',
   'Lasse die Option für KI-Agenten aus. Setze das Häkchen bei den Nutzungsbedingungen und klicke auf "Continue" ("Weiter").',
   'Im Fenster "OAuth-Client erstellt" kopierst du die <b>Client-ID</b>. Das Client-Secret brauchst du nicht.'])+
+  '<p class="note">Hinweis: Google vergibt beim Personal-Modus einen Standardnamen für das Projekt. Du kannst ihn in den Projekteinstellungen umbenennen, damit du es später wiedererkennst (so hat es bei Nina im Test funktioniert, den genauen Menüpfad habe ich nicht geprüft). Die Client-ID bleibt dabei gleich.</p>'+
   '<p><b>B. Google Drive API aktivieren</b></p>'+ol([
-  'Öffne <a href="https://console.cloud.google.com/flows/enableapi?apiid=drive.googleapis.com&amp;hl=de" target="_blank" rel="noopener">API aktivieren</a>. Prüfe oben, dass dein neues Projekt gewählt ist.',
-  'Klicke auf "Aktivieren". Findest du die Seite nicht, gehst du über "APIs und Dienste", "Bibliothek", "Google Drive API".'])+
+  'Prüfe oben in der blauen oder dunklen Leiste neben "Google Cloud", welches Projekt gewählt ist. Es muss das Projekt sein, in dem du die Client-ID erstellt hast. Ein Klick auf den Projektnamen zeigt die Liste der Projekte mit Name und ID.',
+  'Klicke links oben auf das Menü (drei Striche), dann auf "APIs und Dienste" und auf "Bibliothek".',
+  'Suche nach "Google Drive API", öffne den Treffer und klicke auf "Aktivieren". Steht dort "API verwalten", ist sie schon aktiv.',
+  'Ich empfehle keinen Direktlink. Ein Link zum Aktivieren kann ein neues Projekt mit Standardnamen anlegen.'])+
   '<p><b>C. Client-ID in der App eintragen</b></p>'+ol([
   'Öffne die App über ihre Webadresse und tippe unten auf "Mehr".',
   'Füge im Abschnitt "Abgleich mit Google Drive" die Client-ID in das Feld ein und tippe auf "Client-ID speichern".',
