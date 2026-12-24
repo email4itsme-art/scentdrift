@@ -72,7 +72,7 @@ input[type=radio]{width:22px;height:22px;min-height:22px;accent-color:var(--dog)
 <video id="vid" playsinline muted preload="auto" style="position:fixed;left:0;top:0;width:2px;height:2px;opacity:.01;pointer-events:none"></video>
 <script>
 'use strict';
-const VERSION='1.17',APP='ScentDrift';
+const VERSION='1.21',APP='ScentDrift';
 /* ---------- Hilfen ---------- */
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -155,7 +155,7 @@ function backupBox(){const b=(c,t,B)=>`<div class="${c} stack" style="gap:10px">
 document.addEventListener('click',async e=>{const k=e.target.closest?.('[data-b]')?.dataset.b;if(!k)return;if(k==='dir')pickDir();else if(k==='man')manualBackup();else if(k==='again'){await autoSave();go(S.view);if(BK.state==='ok')toast('Gesichert')}else if(k==='imp'){const i=document.createElement('input');i.type='file';i.accept='.json,application/json,*/*';i.onchange=()=>i.files[0]&&importFile(i.files[0]);i.click();S.imp=i}});
 
 /* ---------- Abgleich mit Google Drive (sichtbarer Ordner, nur Dateien dieser App) ---------- */
-const GD_DEFAULT=''; // hier trägt die Betreiberin die Client-ID ein, dann entfällt das Eingabefeld
+const GD_DEFAULT='63586451343-tkej22kt3m5gk01o7s0btqnf5mjufj6h.apps.googleusercontent.com'; // hier trägt die Betreiberin die Client-ID ein, dann entfällt das Eingabefeld
 const GD={id:GD_DEFAULT,en:false,tok:null,exp:0,state:'off',msg:'',last:0,busy:false,pend:false,tomb:{},tc:null};
 try{if(!GD_DEFAULT)GD.id=localStorage.getItem('gs_gid')||'';GD.en=localStorage.getItem('gs_gon')==='1';GD.last=+localStorage.getItem('gs_gsync')||0;GD.tomb=JSON.parse(localStorage.getItem('gs_tomb')||'{}')}catch(e){}
 const GD_FILE=APP+'_Abgleich.json',GD_DIR=APP,GD_SC='https://www.googleapis.com/auth/drive.file';
@@ -834,26 +834,39 @@ VIEWS.help=()=>{
   'Am Handy schliesst du dazu den Tab oder die App ganz und öffnest sie neu.'])+
   '<p class="note">Hinweis: Lade nur index.html hoch, nie GPX-Dateien, Videos oder Sicherungen (.json). Das Repository ist öffentlich. Die Daten der Nutzer liegen nie dort.</p><p class="note">Tipp: Ändert sich die Webadresse, zum Beispiel durch einen anderen Repository-Namen, hat die App einen neuen, leeren Speicher. Sichere vorher und trage die neue Adresse in der Google-Client-ID bei den autorisierten JavaScript-Quellen nach (Kapitel 7).</p>'],
  ['7. Admin: Google-Client-ID erstellen',
-  '<p>Damit sich Nutzer bei Google anmelden können, braucht die App eine Client-ID. Sie wird einmal vom Betreiber erstellt und danach fest in die App eingetragen. Nutzer müssen nichts einrichten. Die Client-ID ist kein Passwort. Für Web-Apps gibt es keinen Schlüssel dazu. Die Schritte stützen sich auf Googles Anleitungen von Dezember 2026. Heisst ein Menüpunkt anders, such nach dem ähnlichsten.</p><p><b>A. Client-ID erstellen (am Computer)</b></p>'+ol([
-  'Öffne <a href="https://console.cloud.google.com/" target="_blank" rel="noopener">console.cloud.google.com</a> und melde dich mit dem Google-Konto des Betreibers an. Akzeptiere die Nutzungsbedingungen.',
-  'Lege über die Projektauswahl oben ein neues Projekt an, zum Beispiel "ScentDrift", und wähle es aus.',
-  'Aktiviere die Google Drive API. Der Link "API aktivieren" steht in <a href="https://developers.google.com/workspace/drive/api/quickstart/js?hl=de" target="_blank" rel="noopener">Googles Schnellstart</a> unter "Umgebung einrichten". Klicke darauf, prüfe das Projekt und klicke auf "Aktivieren".',
-  'Öffne im Menü "Google Auth Platform", dann "Branding". Klicke bei der Meldung "Google Auth Platform noch nicht konfiguriert" auf "Jetzt starten".',
-  'Trage einen App-Namen ein (z. B. ScentDrift) und eine Support-E-Mail-Adresse. Weiter.',
-  'Wähle bei "Zielgruppe" die Option "Extern". "Intern" geht nur mit einer Google-Workspace-Organisation. Weiter.',
-  'Trage bei "Kontaktdaten" eine E-Mail-Adresse ein, akzeptiere die Richtlinie zu Nutzerdaten für Google API-Dienste und klicke auf "Erstellen". Bereiche musst du keine hinzufügen, die App fragt "drive.file" bei der Anmeldung an.',
-  'Öffne "Google Auth Platform", dann "Clients", und klicke auf "Client erstellen".',
-  'Wähle bei "Anwendungstyp" die Option "Webanwendung" und gib einen Namen ein.',
-  'Klicke bei "Autorisierte JavaScript-Quellen" auf "URI hinzufügen" und trage die Adresse der App ohne Pfad ein, z. B. <b>https://email4itsme-art.github.io</b>. Weiterleitungs-URIs brauchst du nicht.',
-  'Klicke auf "Erstellen" und kopiere die Client-ID. Sie endet auf .apps.googleusercontent.com.'])+
-  '<p><b>B. Testmodus oder veröffentlichen</b></p><p>Neue externe Apps starten im Testmodus. Dort darf sich nur anmelden, wer als Testnutzer eingetragen ist (höchstens 100), Google zeigt eine Warnung "nicht verifiziert", und die Freigabe läuft nach 7 Tagen ab (<a href="https://support.google.com/cloud/answer/15549945?hl=en" target="_blank" rel="noopener">Google, Manage App Audience</a>). Es gibt zwei Wege:</p>'+li([
-  'Testmodus: Trage Konten im Bereich "Zielgruppe" als Testnutzer ein. Man muss dann etwa wöchentlich neu zustimmen. Den genauen Menünamen für Testnutzer habe ich nicht bestätigt.',
-  'Veröffentlichen: Klicke bei "Zielgruppe" auf "App veröffentlichen". Der Bereich "drive.file" gilt bei Google als nicht sensibel (<a href="https://developers.google.com/workspace/drive/api/guides/api-specific-auth" target="_blank" rel="noopener">Google, Drive-Bereiche</a>). Ob Google trotzdem eine Prüfung oder Warnung zeigt, konnte ich nicht prüfen. Für mehr als wenige Nutzer ist das der Weg.'])+
-  '<p><b>C. Client-ID fest in die App eintragen</b></p>'+ol([
-  'Öffne die Datei index.html in einem Texteditor und suche nach <b>GD_DEFAULT</b>. Die Zeile lautet <b>const GD_DEFAULT=\'\';</b>.',
-  'Trage die Client-ID zwischen die beiden Anführungszeichen ein, ohne Leerzeichen.',
-  'Speichere die Datei und spiele sie auf GitHub ein (Kapitel 6, Teil D). Danach fällt das Eingabefeld in der App weg und es erscheint "Mit Google Drive verbinden".'])+
-  '<p class="note">Tipp: Wer ohne Texteditor arbeiten will, schickt mir die Client-ID. Ich trage sie ein und liefere die fertige index.html.</p><p class="note">Hinweis: Ändert sich die Webadresse der App, musst du sie bei den autorisierten JavaScript-Quellen der Client-ID nachtragen.</p>'],
+  '<p>Damit sich Nutzer bei Google anmelden können, braucht die App eine Client-ID. Sie wird einmal vom Betreiber erstellt und danach fest in die App eingetragen (in dieser Version ist das schon geschehen). Nutzer müssen nichts einrichten. Die Client-ID ist kein Passwort. Das "Client-Secret", das Google beim Erstellen anzeigt, braucht die App nicht. Du musst es nirgends eintragen.</p><p>Die Schritte stützen sich auf Googles Anleitungen von Dezember 2026 und auf die Bildschirme der Konsole. Du brauchst einen Computer und ein Google-Konto. Plane etwa 20 Minuten ein.</p><p><b>A. Projekt anlegen und Drive API aktivieren</b></p>'+ol([
+  'Öffne <a href="https://console.cloud.google.com/" target="_blank" rel="noopener">console.cloud.google.com</a> und melde dich mit dem Google-Konto an, das die App betreibt. Akzeptiere die Nutzungsbedingungen.',
+  'Klicke oben neben dem Google-Cloud-Logo auf die Projektauswahl und lege ein neues Projekt an, zum Beispiel "ScentDrift". Wähle es danach aus. Der Projektname steht dann oben in der Leiste.',
+  'Klicke links auf "APIs und Dienste", dann auf "Bibliothek". Suche nach "Google Drive API", öffne sie und klicke auf "Aktivieren". Schneller geht es über den Link "API aktivieren" in <a href="https://developers.google.com/workspace/drive/api/quickstart/js?hl=de" target="_blank" rel="noopener">Googles Schnellstart</a> (Abschnitt "Umgebung einrichten" auf dieser Hilfeseite, nicht in der Konsole). Prüfe, dass dein Projekt gewählt ist.'])+
+  '<p><b>B. Google Auth Platform einrichten</b></p>'+ol([
+  'Öffne <a href="https://console.developers.google.com/auth/overview" target="_blank" rel="noopener">console.developers.google.com/auth/overview</a> im selben Browser und prüfe oben das Projekt. Oder tippe oben im Suchfeld "Google Auth Platform" ein.',
+  'Klicke auf "Jetzt starten". Es erscheint der Assistent "Projektkonfiguration" mit vier Schritten, links siehst du das Menü Übersicht, Branding, Zielgruppe, Clients, Datenzugriff, Überprüfungscenter und Einstellungen.',
+  'Schritt 1 "App-Information": Trage bei "Anwendungsname" ScentDrift ein und wähle bei "Nutzersupport-E-Mail" deine Adresse aus der Liste. Klicke auf "Weiter".',
+  'Schritt 2 "Zielgruppe": Wähle "Extern". "Intern" geht nur mit einer Google-Workspace-Organisation. Klicke auf "Weiter".',
+  'Schritt 3 "Kontaktdaten": Trage eine E-Mail-Adresse ein, an die Google bei Änderungen am Projekt schreiben darf. Klicke auf "Weiter".',
+  'Schritt 4 "Fertig": Setze das Häkchen bei der Richtlinie zu Nutzerdaten für Google API-Dienste, klicke auf "Weiter" und dann ganz unten auf "Erstellen".'])+
+  '<p><b>C. Client erstellen</b></p>'+ol([
+  'Klicke links auf "Clients", dann auf "Client erstellen".',
+  'Wähle bei "Anwendungstyp" die Option "Webanwendung" und trage einen Namen ein, zum Beispiel "ScentDrift Web".',
+  'Klicke bei "Autorisierte JavaScript-Quellen" auf "URI hinzufügen" und trage <b>https://email4itsme-art.github.io</b> ein, ohne Pfad und ohne Schrägstrich am Ende. Bei "Autorisierte Weiterleitungs-URIs" trägst du nichts ein.',
+  'Klicke auf "Erstellen". Es erscheint "OAuth-Client erstellt" mit der Client-ID. Kopiere sie mit dem Symbol daneben.',
+  'Das Client-Secret im selben Fenster brauchst du nicht. Teile es mit niemandem, auch nicht in Screenshots. Klicke auf "Ok". Die Client-ID findest du später jederzeit unter "Clients".'])+
+  '<p><b>D. Testnutzer eintragen</b></p><p>Neue externe Apps laufen im Testmodus. Dann dürfen sich nur eingetragene Testnutzer anmelden (höchstens 100). Fehlt dein Konto, bricht Google die Anmeldung ab.</p>'+ol([
+  'Klicke links auf "Zielgruppe".',
+  'Suche den Bereich "Testnutzer" und klicke bei "Nutzer hinzufügen" auf das Pluszeichen oder den Eintrag, um ihn zu erweitern.',
+  'Gib die Google-E-Mail-Adresse ein, mit der du dich in der App anmeldest (<a href="https://developers.google.com/workspace/calendar/api/guides/auth?hl=de" target="_blank" rel="noopener">Google, OAuth-Zustimmungsbildschirm</a>). Weitere Personen trägst du hier genauso ein.',
+  'Klicke auf "Speichern". Das Konto steht jetzt in der Liste.',
+  'Optional unter "Datenzugriff" und "Bereiche hinzufügen oder entfernen" den Bereich "drive.file" auswählen und speichern. Die App fragt ihn auch ohne diesen Schritt bei der Anmeldung an.'])+
+  '<p class="note">Hinweis: Im Testmodus läuft die Freigabe 7 Tage nach der Zustimmung ab, und Google zeigt vor der Anmeldung eine Warnung, dass die App nicht überprüft wurde (<a href="https://support.google.com/cloud/answer/15549945?hl=en" target="_blank" rel="noopener">Google, Manage App Audience</a>). Nach der Warnseite gibt es einen Weg zum Fortfahren, meist unter "Erweitert". Den genauen Wortlaut habe ich nicht geprüft. Nach 7 Tagen tippst du wieder auf "Bei Google anmelden" und stimmst neu zu.</p>'+
+  '<p><b>E. Optional: App veröffentlichen</b></p>'+li([
+  'Dadurch entfällt die Liste der Testnutzer und die 7-Tage-Frist. Klicke unter "Zielgruppe" beim Veröffentlichungsstatus auf "App veröffentlichen" (englisch "Publish app", deutsche Beschriftung nicht bestätigt).',
+  'Der Bereich "drive.file" gilt bei Google als nicht sensibel (<a href="https://developers.google.com/workspace/drive/api/guides/api-specific-auth" target="_blank" rel="noopener">Google, Drive-Bereiche</a>). Ob Google trotzdem eine Prüfung verlangt oder eine Warnung zeigt, konnte ich nicht prüfen.',
+  'Für den eigenen Gebrauch reicht der Testmodus.'])+
+  '<p><b>F. Client-ID in der App ändern (nur bei neuer ID)</b></p>'+ol([
+  'Öffne die Datei index.html in einem Texteditor und suche nach <b>GD_DEFAULT</b>. Die Zeile beginnt mit <b>const GD_DEFAULT=</b>.',
+  'Ersetze die Client-ID zwischen den Anführungszeichen, ohne Leerzeichen.',
+  'Speichere die Datei und spiele sie auf GitHub ein (Kapitel 6, Teil D).'])+
+  '<p class="note">Hinweis: Ändert sich die Webadresse der App, trage die neue Adresse bei der Client-ID unter "Clients" bei den autorisierten JavaScript-Quellen nach.</p>'],
  ['Rafts und VOCs','<p>Die Simulation beschreibt nur den Geruch: Verteilung, Veränderung, Verwirbelung und Verschwinden. Sie lässt sich auch für die Spur eines vermissten Tiers verwenden. Die Werte sind aber an Hautschüppchen des Menschen angelehnt, für Haare, Urin oder Duftdrüsen gibt es keine eigenen.</p><p>Ein typisches Hautschüppchen misst etwa 40 x 30 x 2 Tausendstelmillimeter. Ein Mensch verliert 30 bis 90 mg pro Stunde (Weschler und andere, 2011).</p><p><b>Rafts</b>: Hautschuppen. Sie fallen nahe an der Spur zu Boden.</p><p><b>VOCs</b> (Volatile Organic Compounds): flüchtige organische Verbindungen, die zum Körpergeruch beitragen können. Sie lösen sich laufend, unter anderem aus den abgelagerten Rafts, und ziehen mit der Luft.</p>'+tb(['Basiswert','Wert','Herkunft'],[
   ['Gezeichnete Teilchen','14 pro Meter, je Sorte 1500 bis 5000','Darstellung'],['Verteilung','70 % nach Strecke, 30 % nach Zeit. Wo die Person steht, liegt mehr','Annahme'],['Halt der Versteckperson','ab 20 Sekunden im Umkreis von 2.5 m','Annahme'],['Mittlere Lebensdauer eines VOC in der Rechnung',n(TAU)+' Sekunden, in klaren Nächten bis 6 mal länger, bei Regen kürzer','Annahme'],['Leicht bewegliche Rafts','35 %, der Rest wandert rund 17 mal langsamer','Annahme']])],
  ['Einstellungen beim Trail',tb(['Feld','Wirkung'],[
