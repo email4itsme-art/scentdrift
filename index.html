@@ -72,7 +72,7 @@ input[type=radio]{width:22px;height:22px;min-height:22px;accent-color:var(--dog)
 <video id="vid" playsinline muted preload="auto" style="position:fixed;left:0;top:0;width:2px;height:2px;opacity:.01;pointer-events:none"></video>
 <script>
 'use strict';
-const VERSION='1.11',APP='ScentDrift';
+const VERSION='1.12',APP='ScentDrift';
 /* ---------- Hilfen ---------- */
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -369,7 +369,7 @@ const SW='https://wmts.geo.admin.ch/1.0.0/';
 const LAY={dunkel:['Dunkles Raster',null,'',20,0],
  luft:['Luftbild Schweiz',(z,x,y)=>`${SW}ch.swisstopo.swissimage/default/current/3857/${z}/${x}/${y}.jpeg`,'© swisstopo',19,0],
  landes:['Landeskarte Schweiz',(z,x,y)=>`${SW}ch.swisstopo.pixelkarte-farbe/default/current/3857/${z}/${x}/${y}.jpeg`,'© swisstopo',18,1],
- bergfex:['bergfex',(z,x,y)=>`https://tiles.bergfex.at/styles/bergfex-osm/${z}/${x}/${y}.jpg`,'© bergfex, © OpenStreetMap-Mitwirkende',17,1],
+ bergfex:['bergfex',(z,x,y)=>`https://tiles.bergfex.at/styles/bergfex-osm/${z}/${x}/${y}.jpg`,'© bergfex, © OpenStreetMap-Mitwirkende',20,1],
  osm:['OpenStreetMap',(z,x,y)=>`https://tile.openstreetmap.org/${z}/${x}/${y}.png`,'© OpenStreetMap-Mitwirkende',19,1]};
 const HANG=(z,x,y)=>`https://tiles.bergfex.at/data/europe-slope-11-15/${z}/${x}/${y}.png`;
 const PREF={hang:false,layer:'dunkel',layerV:'luft',dim:true,flow:false,band:true,spots:true};try{Object.assign(PREF,JSON.parse(localStorage.getItem('gs_karte')||'{}'))}catch(e){}
@@ -377,7 +377,7 @@ for(const k of['layer','layerV'])if(!LAY[PREF[k]])PREF[k]=k==='layer'?'dunkel':'
 const setPref=(k,v)=>{PREF[k]=v;for(const[q,t]of tiles)if(t.bad)tiles.delete(q);try{localStorage.setItem('gs_karte',JSON.stringify(PREF))}catch(e){}};
 const mapState=l=>{if(l==='dunkel')return PREF.hang?mapState('hang'):'';const nm=l==='hang'?'Hangneigung':LAY[l][0];let ok=0,bad=0;for(const[k,t]of tiles)if(k.startsWith(l)){t.ok?ok++:t.bad&&bad++}return bad&&!ok?`${nm} ist hier nicht verfügbar. Internet prüfen${l==='hang'?'':' oder andere Karte wählen'}.`:l!=='hang'&&PREF.hang?mapState('hang'):''};
 const tiles=new Map();let tileCb=()=>{};
-function tile(l,z,x,y){const k=l+z+'/'+x+'/'+y;let t=tiles.get(k);if(!t){if(tiles.size>350)for(const q of[...tiles.keys()].slice(0,120))tiles.delete(q);
+function tile(l,z,x,y){const k=l+z+'/'+x+'/'+y;let t=tiles.get(k);if(!t){if(tiles.size>700)for(const q of[...tiles.keys()].slice(0,200))tiles.delete(q);
  t=new Image();t.crossOrigin='anonymous';t.onload=()=>{t.ok=1;tileCb()};t.onerror=()=>{t.bad=1;tileCb()};t.src=(l==='hang'?HANG:LAY[l][1])(z,x,y);tiles.set(k,t)}return t}
 function bounds(sim,t=sim.tB){if(sim.bb&&sim.bbt===t)return sim.bb;let a=1e9,b=1e9,c=-1e9,d=-1e9;for(const tr of[sim.vp,sim.dog])if(tr)for(const p of tr.P){a=Math.min(a,p.x);b=Math.min(b,p.y);c=Math.max(c,p.x);d=Math.max(d,p.y)}
  if(sim.w){const C=partState(sim,Math.max(t,sim.vp.t1),0),X=[],Y=[];for(let i=0;i<sim.parts.length;i+=5){const p=partPos(sim.parts[i],C);if(p){X.push(p.x);Y.push(p.y)}}X.sort((q,w)=>q-w);Y.sort((q,w)=>q-w);const n=X.length;if(n){const l=Math.floor(n*.02),h=Math.floor(n*.98);a=Math.min(a,X[l]);c=Math.max(c,X[h]);b=Math.min(b,Y[l]);d=Math.max(d,Y[h])}}
@@ -394,11 +394,11 @@ function drawMap(c,sim,V,x0,y0,w,h,t,vt,o={}){
  const px=o.px||1,X=x=>x0+w/2+(x-V.cx)*V.k,Y=y=>y0+h/2-(y-V.cy)*V.k;
  c.save();c.beginPath();c.rect(x0,y0,w,h);c.clip();c.fillStyle='#0b1720';c.fillRect(x0,y0,w,h);
  const lay=LAY[o.layer]||LAY.dunkel;
- if(lay[1]){const cs=Math.cos(sim.o[0]*D);let z=clamp(Math.round(Math.log2(V.k/px*1.4*156543.03392*cs)),3,lay[3]);let res,s0;
-  for(;;){res=156543.03392*cs/2**z;s0=256*res;if((w/V.k/s0+2)*(h/V.k/s0+2)<70||z<4)break;z--}
+ if(lay[1]){const cs=Math.cos(sim.o[0]*D);let z=clamp(Math.ceil(Math.log2(V.k*156543.03392*cs)-.3),3,lay[3]);let res,s0;
+  for(;;){res=156543.03392*cs/2**z;s0=256*res;if((w/V.k/s0+2)*(h/V.k/s0+2)<200||z<4)break;z--}
   const n=2**z,wx=(sim.o[1]+180)/360*n,wy=(1-Math.asinh(Math.tan(sim.o[0]*D))/Math.PI)/2*n,L=V.cx-w/2/V.k,Rr=V.cx+w/2/V.k,Tt=V.cy+h/2/V.k,B=V.cy-h/2/V.k;
   for(let tx=Math.floor(wx+L/s0);tx<=wx+Rr/s0;tx++)for(let ty=Math.floor(wy-Tt/s0);ty<=wy-B/s0;ty++){if(ty<0||ty>=n)continue;const X0=((tx%n)+n)%n,im=tile(o.layer,z,X0,ty),dx=X((tx-wx)*s0),dy=Y(-(ty-wy)*s0),q=s0*V.k+.6;if(im.ok){c.drawImage(im,dx,dy,q,q);continue}
-   for(let u=1;u<4;u++){const f=2**u,pt=tiles.get(o.layer+(z-u)+'/'+(X0>>u)+'/'+(ty>>u));if(pt?.ok){const w0=pt.width/f;c.drawImage(pt,X0%f*w0,ty%f*w0,w0,w0,dx,dy,q,q);break}}}
+   for(let u=1;u<=4;u++){const f=2**u,pt=im.bad?tile(o.layer,z-u,X0>>u,ty>>u):tiles.get(o.layer+(z-u)+'/'+(X0>>u)+'/'+(ty>>u));if(pt?.ok){const w0=pt.width/f;c.drawImage(pt,X0%f*w0,ty%f*w0,w0,w0,dx,dy,q,q);break}if(im.bad&&!pt.bad)break}}
   if(PREF.dim){c.fillStyle=lay[4]?'rgba(9,20,28,.5)':'rgba(9,20,28,.3)';c.fillRect(x0,y0,w,h)}}
  const st=niceStep(V.k/px);
  if(!lay[1]){c.strokeStyle='#12232d';c.lineWidth=px;c.beginPath();const L=V.cx-w/2/V.k,B=V.cy-h/2/V.k;for(let g=Math.ceil(L/st)*st;X(g)<x0+w;g+=st){c.moveTo(X(g),y0);c.lineTo(X(g),y0+h)}for(let g=Math.ceil(B/st)*st;Y(g)>y0;g+=st){c.moveTo(x0,Y(g));c.lineTo(x0+w,Y(g))}c.stroke();c.fillStyle='#3b5360';for(let g=Math.ceil(L/st)*st;X(g)<x0+w;g+=st)for(let q=Math.ceil(B/st)*st;Y(q)>y0;q+=st)c.fillRect(X(g)-px*.8,Y(q)-px*.8,1.6*px,1.6*px)}
@@ -441,7 +441,7 @@ function drawCard(c,W,H,T,sim,t,vt,layer){
  drawMap(c,sim,sim.cardV||fit(sim,W-L,H),L,0,W-L,H,t,vt,{px:1.35*px,layer,wind:false,flow:PREF.flow,band:PREF.band,sp:sim.cardS});c.fillStyle='#22343f';c.fillRect(L,36*px,px,H-72*px);
  F(44,600);tx(T.name||'Trail',l,86,'#fff','left',q-l);const sub=[dogName(T),T.handler,fDate(T.start)].filter(Boolean).join(' · ');F(15);tx(sub,l,109,M,'left',q-l);ln(122);
  F(15);tx('SPURLÄNGE',l,161,M);tx(`GPX  /  ${T.vp.pts.length} Punkte`,q,161,M,'right');F(50,600);tx(fLen(sim.vp.len),l,222,'#ffb45f');ln(256);
- F(20,600);[['Rafts','#ff8a3c'],['VOCs','#fbe780'],['Weg des Hundes','#22dcec']].forEach(([n,k,],i)=>{const y=308+i*46;c.fillStyle=c.strokeStyle=k;
+ F(20,600);[['Rafts (Hautschüppchen)','#ff8a3c'],['VOCs (flüchtige Stoffe)','#fbe780'],['Weg des Hundes','#22dcec']].forEach(([n,k,],i)=>{const y=308+i*46;c.fillStyle=c.strokeStyle=k;
   if(i<2)[[2,3],[11,-3],[20,2],[29,-5],[36,3]].forEach(([a,b],j)=>{c.beginPath();c.arc((l+a)*px,(y-6+b)*px,(i?2.4:3.4)*px*(j%2?1:.85),0,7);c.fill()});
   else{c.lineWidth=3*px;c.beginPath();c.moveTo(l*px,(y-6)*px);c.lineTo((l+40)*px,(y-6)*px);c.stroke();c.beginPath();c.arc((l+20)*px,(y-6)*px,5*px,0,7);c.fill();c.strokeStyle='#dffcff';c.lineWidth=1.5*px;c.stroke()}
   tx(n,l+59,y,i<2?k:'#f5f8f9')});ln(452);
@@ -553,9 +553,9 @@ VIEWS.sim=()=>{
  ${fin?'<div class="row"><button id="hs">Stand beim Hundestart</button><button id="ze">Ganze Spur zeigen</button></div>':`<div class="row" id="ch"><button data-m="now" ${old?'disabled':''}>Jetzt</button>${H.map(([m,n])=>`<button data-m="${m}">${n}</button>`).join('')}</div><p class="sm mut">Spuralter wählen oder einen Zeitpunkt eingeben, z. B. den geplanten Start des Hundes.</p><label>Zeitpunkt<input type="datetime-local" id="zp" step="60"></label><div class="row"><button id="ze">Alles zeigen</button></div>
  <div class="box stack"><p>Ist der Hund gelaufen, lade seinen Track hoch. Die App rechnet dann den Stand beim Hundestart und speichert ihn als Schlussergebnis.</p><div><button class="pri" id="du">Hundetrack hochladen</button><input type="file" id="df" accept=".gpx,application/gpx+xml,application/xml,text/xml,*/*" hidden></div></div>`}</div>
  <div class="stack"><div class="pan"><div><div class="row sp sm mut"><span>SPURLÄNGE</span><span>GPX / ${T.vp.pts.length} Punkte</span></div><b class="big">${fLen(sim.vp.len)}</b></div>
- <div class="lg"><span style="color:var(--raft)"><svg width="40" height="14"><g fill="#ff6f1f"><circle cx="4" cy="9" r="3"/><circle cx="13" cy="4" r="3.4"/><circle cx="22" cy="9" r="3"/><circle cx="31" cy="5" r="3.4"/></g></svg>Rafts</span><span style="color:var(--voc)"><svg width="40" height="14"><g fill="#f7e24a"><circle cx="4" cy="10" r="2"/><circle cx="12" cy="5" r="2.4"/><circle cx="21" cy="10" r="2"/><circle cx="29" cy="3" r="2.4"/><circle cx="36" cy="10" r="2"/></g></svg>VOCs</span><span><svg width="40" height="14"><path d="M0 7h40" stroke="#22dcec" stroke-width="3"/><circle cx="20" cy="7" r="5" fill="#22dcec" stroke="#dffcff" stroke-width="1.5"/></svg>Weg des Hundes</span></div>
+ <div class="lg"><span style="color:var(--raft)"><svg width="40" height="14"><g fill="#ff6f1f"><circle cx="4" cy="9" r="3"/><circle cx="13" cy="4" r="3.4"/><circle cx="22" cy="9" r="3"/><circle cx="31" cy="5" r="3.4"/></g></svg>Rafts (Hautschüppchen)</span><span style="color:var(--voc)"><svg width="40" height="14"><g fill="#f7e24a"><circle cx="4" cy="10" r="2"/><circle cx="12" cy="5" r="2.4"/><circle cx="21" cy="10" r="2"/><circle cx="29" cy="3" r="2.4"/><circle cx="36" cy="10" r="2"/></g></svg>VOCs (flüchtige Stoffe)</span><span><svg width="40" height="14"><path d="M0 7h40" stroke="#22dcec" stroke-width="3"/><circle cx="20" cy="7" r="5" fill="#22dcec" stroke="#dffcff" stroke-width="1.5"/></svg>Weg des Hundes</span></div>
  <div><div class="row sp sm mut"><span id="p_wn"></span><span>TEMPERATUR</span></div><div class="row sp mid"><b style="color:var(--wind)" id="p_ws"></b><b id="p_T"></b></div><div class="wl"><b id="p_a"></b><svg viewBox="0 0 200 14" preserveAspectRatio="none" aria-hidden="true"><path d="M0 7h199" stroke="#5fa9a0" stroke-width="1.5"/><path class="m" d="M0 7h195" stroke="#e8fffa" stroke-width="2.5" stroke-dasharray="14 46"/><path d="M191 1l8 6-8 6" fill="none" stroke="#92e6d6" stroke-width="2"/></svg><b id="p_b"></b></div></div>
- <div><dl><div><dt>Spuralter</dt><dd id="p_al"></dd></div><div><dt>Geruch noch vorhanden</dt><dd id="p_re"></dd></div><div><dt>Jetzt am Boden verfügbar</dt><dd id="p_av"></dd></div><div><dt>Belag in der Sonne</dt><dd id="p_ts"></dd></div><div><dt>VOCs reichen bis</dt><dd id="p_vo"></dd></div><div><dt>Rafts reichen bis</dt><dd id="p_ra"></dd></div><div><dt>Böen</dt><dd id="p_g"></dd></div><div><dt>Luftfeuchte</dt><dd id="p_h"></dd></div><div><dt>Regen</dt><dd id="p_r"></dd></div><div><dt>Schwierigkeit</dt><dd>${T.level} ${LVL[T.level]}</dd></div></dl></div></div>
+ <div><dl><div><dt>Spuralter</dt><dd id="p_al"></dd></div><div><dt>Geruch noch vorhanden</dt><dd id="p_re"></dd></div><div><dt>Jetzt am Boden verfügbar</dt><dd id="p_av"></dd></div><div><dt>Belag in der Sonne</dt><dd id="p_ts"></dd></div><div><dt>VOCs (flüchtige Stoffe) reichen bis</dt><dd id="p_vo"></dd></div><div><dt>Rafts (Hautschüppchen) reichen bis</dt><dd id="p_ra"></dd></div><div><dt>Böen</dt><dd id="p_g"></dd></div><div><dt>Luftfeuchte</dt><dd id="p_h"></dd></div><div><dt>Regen</dt><dd id="p_r"></dd></div><div><dt>Schwierigkeit</dt><dd>${T.level} ${LVL[T.level]}</dd></div></dl></div></div>
  <div class="box stack"><h2>Schwierige Stellen</h2><p class="sm mut">Meter ab Start der Spur, für den gewählten Zeitpunkt.</p><ol id="sl" style="margin:0;padding-left:26px;display:grid;gap:8px"></ol></div>
  <div class="box stack" id="stb" hidden></div>
  <div class="box stack"><p id="p_tx"></p><p id="p_bh"></p>${D1?`<p>Der Hund lief im Mittel ${D1.mean.toFixed(1)} m neben der Spur, höchstens ${D1.max.toFixed(1)} m.${D1.lee!=null?` Wo er mehr als 1.5 m daneben war, lief er zu ${Math.round(D1.lee*100)} % auf der windabgewandten Seite.`:''}${D1.near!=null?` Auf ${Math.round(D1.near*100)} % der Strecke lief er näher am Geruchsband als an der gelaufenen Spur (im Mittel ${D1.band.toFixed(1)} m vom Band).`:''}</p>`:''}<p class="sm mut">Simulation mit vereinfachten Annahmen. Sie zeigt, wie sich Geruch verteilen, verändern und verschwinden kann.</p><div><button type="button" id="hk">Kennzahlen erklärt</button></div>
@@ -638,7 +638,7 @@ function drawInset(c,W,H,T,sim,P,vt,px){const w=210*px,h=416*px,x=26*px,y=H-h-26
  drawMap(c,sim,fit(sim,w,270*px,.13),x,y+33*px,w,270*px,Math.min(P.clk,sim.dE),vt,{px:px*.92,layer:PREF.layerV,scale:false,wind:false,thin:sim.parts.length>9000?3:2,inset:true,ends:false});
  c.strokeStyle='#22dcec';c.lineWidth=2.4*px;c.beginPath();c.moveTo(x+12*px,y+320*px);c.lineTo(x+37*px,y+320*px);c.stroke();c.fillStyle='#22dcec';c.beginPath();c.arc(x+24.5*px,y+320*px,4*px,0,7);c.fill();c.strokeStyle='#dffcff';c.lineWidth=1.2*px;c.stroke();F(13);tx('Weg des Hundes',49,320);
  const dot=(a,b,k,r)=>{c.fillStyle=k;c.beginPath();c.arc(x+a*px,y+b*px,r*px,0,7);c.fill()};[[13,342],[19,346],[25,341],[31,345],[37,341]].forEach(([a,b],i)=>dot(a,b,i%2?'#fbe780':'#ff8a3c',1.9));tx('Geruch · Simulation',49,343);
- dot(14,364,'#ff8a3c',2.2);dot(20,369,'#ff8a3c',2.6);tx('Rafts',32,367,'#ff8a3c');dot(110,364,'#fbe780',1.9);dot(116,369,'#fbe780',2.3);tx('VOCs',128,367,'#fbe780');c.fillStyle='#2f4652';c.fillRect(x+12*px,y+383*px,w-24*px,px);
+ dot(14,364,'#ff8a3c',2.2);dot(20,369,'#ff8a3c',2.6);F(11.5);tx('Rafts (Hautschüppchen)',32,362,'#ff8a3c');dot(14,374,'#fbe780',1.9);dot(20,377,'#fbe780',2.3);tx('VOCs (flüchtige Stoffe)',32,376,'#fbe780');c.fillStyle='#2f4652';c.fillRect(x+12*px,y+383*px,w-24*px,px);
  F(11.5,400);tx('Spuralter zu Beginn',12,399,'#d3dde1');F(12);tx('ca. '+fDur((sim.dS-sim.vp.t0)/6e4),198,399,'#f5f8f9','right');c.restore()}
 
 VIEWS.video=()=>{
