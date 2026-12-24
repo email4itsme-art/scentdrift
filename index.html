@@ -72,7 +72,7 @@ input[type=radio]{width:22px;height:22px;min-height:22px;accent-color:var(--dog)
 <video id="vid" playsinline muted preload="auto" style="position:fixed;left:0;top:0;width:2px;height:2px;opacity:.01;pointer-events:none"></video>
 <script>
 'use strict';
-const VERSION='1.24',APP='ScentDrift';
+const VERSION='1.25',APP='ScentDrift';
 /* ---------- Hilfen ---------- */
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -210,7 +210,7 @@ function gdSet(id){id=(id||'').trim();if(id&&!/^[\w-]+\.apps\.googleusercontent\
 function gdEnable(){GD.en=true;GD.state='login';GD.msg='';gdSave();gdUi();gdLoadLib().catch(()=>{})}
 function gdOff(){try{if(GD.tok&&window.google?.accounts?.oauth2)google.accounts.oauth2.revoke(GD.tok,()=>{})}catch(e){}GD.tok=null;GD.en=false;if(!GD_DEFAULT)GD.id='';GD.state='off';GD.msg='';GD.last=0;gdSave();gdUi()}
 const gdText=()=>({off:'Nicht verbunden.',login:`Bereit. Zum Abgleichen bei Google anmelden.${GD.last?' Letzter Abgleich: '+fDT(GD.last)+'.':''}`,sync:'Gleicht ab ...',ok:`Abgeglichen${GD.last?' am '+fDT(GD.last):''}. ${GD.msg||''}`,err:'Fehler: '+GD.msg}[GD.state]||'');
-function gdUi(){const e=document.getElementById('gdst');if(e)e.textContent=gdText();const b=document.getElementById('gdgo');if(b){b.disabled=GD.busy;b.textContent=gdValid()?'Jetzt abgleichen':'Bei Google anmelden'}}
+function gdUi(){const e=document.getElementById('gdst');if(e)e.textContent=gdText();const n=document.getElementById('gdnote');if(n){if(gdValid()&&GD.state==='ok')n.remove();else n.querySelector('span').textContent=GD.state==='err'?gdText():GD.state==='sync'?'Gleicht ab ...':'Google Drive: nicht angemeldet.';const g=n.querySelector('button');if(g)g.disabled=GD.busy}const b=document.getElementById('gdgo');if(b){b.disabled=GD.busy;b.textContent=gdValid()?'Jetzt abgleichen':'Bei Google anmelden'}}
 /* nach jedem Speichern, höchstens alle paar Sekunden */
 let gdT=0;const gdKick=()=>{if(!gdOn()||!gdValid())return;clearTimeout(gdT);gdT=setTimeout(gdSync,4000)};
 
@@ -536,7 +536,7 @@ const VIEWS={};
 VIEWS.trails=()=>{
  const L=S.trails.filter(t=>!S.filter||t.dogId===S.filter);
  $('#app').innerHTML=`<div class="stack"><div class="row sp"><h1>Trails</h1><button class="pri" id="new">Neuer Trail</button></div>
- ${gdOn()&&!gdValid()?`<div class="note row sp"><span>Google Drive: nicht angemeldet.</span><button type="button" id="gdgo2">Abgleichen</button></div>`:''}
+ ${gdOn()&&!gdValid()?`<div class="note row sp" id="gdnote"><span>Google Drive: nicht angemeldet.</span><button type="button" class="pri" id="gdgo2">Bei Google anmelden</button></div>`:''}
   ${!DB.ok||BK.state==='ask'||BK.state==='err'||S.trails.length&&BK.state!=='ok'&&(canDir()||BK.open)?backupBox():''}
  ${S.dogs.length?`<label>Suchhund<select id="flt"><option value="">Alle Hunde</option>${S.dogs.map(d=>`<option value="${esc(d.id)}" ${d.id===S.filter?'selected':''}>${esc(d.name)}</option>`).join('')}</select></label>`:''}
  ${L.map(t=>`<button class="trail" data-id="${esc(t.id)}"><span class="row sp"><b>${esc(t.name)}</b><span class="dots" aria-label="Schwierigkeit ${t.level} von 5">${'●'.repeat(t.level||0)}${'○'.repeat(5-(t.level||0))}</span></span><span class="mut">${esc([dogName(t),t.handler,fDate(t.start),t.place].filter(Boolean).join(' · '))}</span><br><span class="sm">${t.len?fLen(t.len):'kein Track'}, ${t.dogTrk?'Spuralter '+fDur(t.age??0):Date.now()<t.start?'noch nicht gelegt':'liegt seit '+fDur((Date.now()-t.start)/6e4)}${t.dogTrk?'':', Hund noch offen'}${t.wx?`, ${WINDN[dirI(wxAt(t.wx,t.start).wd)]} ${wxAt(t.wx,t.start).ws.toFixed(0)} km/h`:', Wetter fehlt'}${t.result?', '+esc(t.result):''}</span></button>`).join('')||'<div class="box stack"><p>Noch kein Trail gespeichert. Lade den GPX-Track der Versteckperson, den Rest holt die App.</p><div><button id="demo">Beispiel-Trail laden</button></div></div>'}${L.length?'<p class="sm mut">Zum Löschen lange auf einen Trail tippen.</p>':''}</div>`;
