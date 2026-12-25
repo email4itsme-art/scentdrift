@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
 <title>ScentDrift</title>
 <meta name="description" content="Mantrailing: Track der Versteckperson laden, Wetter holen, Geruchsausbreitung simulieren und ins Video einblenden.">
 <meta name="theme-color" content="#0b1720">
@@ -76,7 +77,7 @@ input[type=radio]{width:22px;height:22px;min-height:22px;accent-color:var(--dog)
 <video id="vid" playsinline muted preload="auto" style="position:fixed;left:0;top:0;width:2px;height:2px;opacity:.01;pointer-events:none"></video>
 <script>
 'use strict';
-const VERSION='1.77',APP='ScentDrift';
+const VERSION='1.78',APP='ScentDrift';
 /* ---------- Hilfen ---------- */
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
