@@ -18,7 +18,8 @@ ScentDrift rechnet für eine geladene GPS-Spur nach, wohin der Geruch einer Pers
 - Startzeit aus GPX, Dateiname oder Schätzung übernehmen, mit Anzeige der Quelle, oder von Hand eingeben
 - Ort, Wetter, Gelände und Gebäude automatisch holen
 - Angaben zum Trail erfassen: Umgebung, Schwierigkeit, Untergrund, Geruchsgegenstand, Ergebnis, Namen, Bemerkungen
-- Suchhunde anlegen, bearbeiten und die Trails je Hund filtern
+- Suchhunde anlegen und bearbeiten, mit Übersicht über Trails, Strecke und Erfolge je Hund
+- Trailliste nach Hund und Datum (von, bis) filtern, nach Titel, Hund oder Datum sortieren, wahlweise als Liste mit einer Zeile pro Trail
 - Beispiel-Trail zum Ausprobieren
 
 ### Prognose und Simulation
@@ -75,7 +76,7 @@ Die ausführliche Anleitung steht in der App unter "Mehr", "Hilfe öffnen".
 
 ### Datenschutz und externe Dienste
 
-Für Karten, Wetter und Gelände gehen Koordinaten, Kartenausschnitt und Zeitraum an die jeweiligen Dienste (Open-Meteo, swisstopo, bergfex, Esri, OpenStreetMap, OpenFreeMap, Overpass, Mapterhorn). Ein von Hand gesuchter Ort geht an Open-Meteo und Nominatim. Diese Dienste sehen die IP-Adresse deines Geräts. Videos bleiben auf dem Gerät. Für das Verpixeln und das Erstellen von Videos lädt die App Programme von cdn.jsdelivr.net, das Modell zur Gesichtserkennung kommt von Google. Namen und Notizen gehen nicht an diese Dienste. Mit eingeschaltetem Abgleich liegen deine Trails zusätzlich in deinem Google Drive.
+Für Karten, Wetter und Gelände gehen Koordinaten, Kartenausschnitt und Zeitraum an die jeweiligen Dienste (Open-Meteo, MeteoSchweiz, swisstopo, bergfex, Esri, OpenStreetMap, OpenFreeMap, Overpass, Mapterhorn). Ein von Hand gesuchter Ort geht an Open-Meteo und Nominatim. Diese Dienste sehen die IP-Adresse deines Geräts. Videos bleiben auf dem Gerät. Für das Verpixeln und das Erstellen von Videos lädt die App Programme von cdn.jsdelivr.net, das Modell zur Gesichtserkennung kommt von Google. Namen und Notizen gehen nicht an diese Dienste. Mit eingeschaltetem Abgleich liegen deine Trails zusätzlich in deinem Google Drive.
 
 ### Rechte
 
@@ -95,7 +96,8 @@ The app itself is in German. Button names are quoted as they appear in the app.
 - Start time taken from the GPX file, the file name or an estimate, with the source shown, or entered by hand
 - Location, weather, terrain and buildings fetched automatically
 - Trail details: surroundings, difficulty, ground, scent article, result, names, remarks
-- Manage search dogs and filter trails by dog
+- Manage search dogs, with trails, distance and success rate per dog
+- Filter the trail list by dog and date range, sort by title, dog or date, optionally as a one-line-per-trail list
 - Sample trail to try out ("Beispiel-Trail laden")
 
 ### Forecast and simulation
@@ -152,7 +154,7 @@ The full guide (German) is in the app under "Mehr", "Hilfe öffnen".
 
 ### Privacy and third-party services
 
-To load maps, weather and terrain, coordinates, map area and time range are sent to the respective services (Open-Meteo, swisstopo, bergfex, Esri, OpenStreetMap, OpenFreeMap, Overpass, Mapterhorn). A place you search by hand is sent to Open-Meteo and Nominatim. These services see your device's IP address. Videos stay on your device. To pixelate faces and create videos, the app loads software from cdn.jsdelivr.net, and the face detection model comes from Google. Names and notes are not sent to these services. If sync is switched on, your trails are also stored in your Google Drive.
+To load maps, weather and terrain, coordinates, map area and time range are sent to the respective services (Open-Meteo, MeteoSwiss, swisstopo, bergfex, Esri, OpenStreetMap, OpenFreeMap, Overpass, Mapterhorn). A place you search by hand is sent to Open-Meteo and Nominatim. These services see your device's IP address. Videos stay on your device. To pixelate faces and create videos, the app loads software from cdn.jsdelivr.net, and the face detection model comes from Google. Names and notes are not sent to these services. If sync is switched on, your trails are also stored in your Google Drive.
 
 ### Rights
 
