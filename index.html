@@ -140,7 +140,7 @@ main{padding:calc(5px + env(safe-area-inset-top)) 7px calc(50px + env(safe-area-
 <video id="vid" playsinline muted preload="auto" style="position:fixed;left:0;top:0;width:2px;height:2px;opacity:.01;pointer-events:none"></video>
 <script>
 'use strict';
-const VERSION='2.33',APP='ScentDrift';
+const VERSION='2.34',APP='ScentDrift';
 /* ---------- Hilfen ---------- */
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1330,7 +1330,8 @@ function groundCheck(v,sim,dur){const out={vp:[],dog:[],walls:(sim.walls||sim.g?
 function selfCheck(v,sim,dur){const out={fern:[],sprung:[],neig:[]},add=(L,t)=>{const l=L[L.length-1];if(l&&t-l[1]<=3)l[1]=t;else L.push([t,t])};let q=null;
  for(let t=0;t<=dur;t++){const P=pose(v,sim,t,dur),d=at(sim.dog,'t',sim.dS+trackSec(v,sim,t)*1000);if(Math.hypot(P.x-d.x,P.y-d.y)>30)add(out.fern,t);if(q&&Math.hypot(P.x-q.x,P.y-q.y)>4.5)add(out.sprung,t);if(P.pitch>32*D||P.pitch<6*D)add(out.neig,t);q=P}return out}
 /* Angleichung als Grundlage, von Hand verschobene Stellen gehen vor */
-function fixOf(v,k,sim){const tr=k==='vp'?sim.vp:sim.dog;if(!tr)return null;const B=snapOf(v,k,sim),H=handOf(v,k,sim,B);return B&&H?s=>{const a=B(s),b=H(s);return[a[0]+b[0],a[1]+b[1]]}:H||B}
+function startSnap(v,k,sim){const f=snapOf(v,k,sim,true);return f&&(s=>{const w=clamp((50-s)/20,0,1);if(!w)return[0,0];const a=f(s);return[a[0]*w,a[1]*w]})}
+function fixOf(v,k,sim){const tr=k==='vp'?sim.vp:sim.dog;if(!tr)return null;const B=snapOf(v,k,sim)||startSnap(v,k,sim),H=handOf(v,k,sim,B);return B&&H?s=>{const a=B(s),b=H(s);return[a[0]+b[0],a[1]+b[1]]}:H||B}
 function handOf(v,k,sim,B){const tr=k==='vp'?sim.vp:sim.dog;const A=(v.fix||[]).filter(a=>a.k===k&&Math.abs(a.len-tr.len)<1).sort((a,b)=>a.s-b.s).map(a=>{const o=B?B(a.s):[0,0];return{s:a.s,dx:a.dx-o[0],dy:a.dy-o[1]}});if(!A.length)return null;const R=25,w=d=>d<R?.5+.5*Math.cos(Math.PI*d/R):0;
  return s=>{let i=0;while(i<A.length&&A[i].s<s)i++;const a=A[i-1],b=A[i];if(a&&b&&b.s-a.s<=2*R){const f=(s-a.s)/((b.s-a.s)||1);return[lerp(a.dx,b.dx,f),lerp(a.dy,b.dy,f)]}let x=0,y=0;for(const q of[a,b])if(q){const g=w(Math.abs(s-q.s));x+=q.dx*g;y+=q.dy*g}return[x,y]}}
 /* Bildpunkt auf den Boden zurückrechnen: Sehstrahl abschreiten, bis er das Gelände trifft */
@@ -1355,7 +1356,7 @@ function drawOverlay(c,W,H,T,sim,v,t,dur,src){let FVg;
  c.restore();
  for(const q of bare?[]:sim.parts){if(q.s>lim)continue;const p=partPos(q,C);if(!p)continue;const fx=FV?FV(q.s):null,qx=p.x+(fx?fx[0]:0),qy=p.y+(fx?fx[1]:0),near=Math.hypot(qx-P.x,qy-P.y),vis=fa(qx,qy);if(near>vis)continue;const z=p.z<1?p.z*p.z*p.z:p.z,al=Math.min(1,p.a*1.25)*(q.k?.6:.85)*(q.s>(SP?.turn??Infinity)?.45:1-(SP?.past||0))*v.op*(1-(SP?.fade||0));if(al<.05)continue;
   /* jedes Teilchen als kleine Wolke: feste Nachbarpunkte um seinen Ort */
-  for(let n=0,N=q.k?1:near<6?18:near<12?11:near<22?5:3;n<N;n++){let dx=0,dy=0,dz=0;if(n){const sp=q.k?1.5:.65;dx=(wolke(q.i,n,q.k)-.5)*sp;dy=(wolke(q.i,n+17,q.k)-.5)*sp;dz=wolke(q.i,n+31,q.k)*(q.k?.5:.05)}
+  for(let n=0,N=q.k?1:near<3?60:near<4.5?36:near<6?24:near<12?11:near<22?5:3;n<N;n++){let dx=0,dy=0,dz=0;if(n){const sp=q.k?1.5:.65;dx=(wolke(q.i,n,q.k)-.5)*sp;dy=(wolke(q.i,n+17,q.k)-.5)*sp;dz=wolke(q.i,n+31,q.k)*(q.k?.5:.05)}
    const o=pr(qx+dx,qy+dy,z+dz);if(!o||o.x<-20||o.y<-20||o.x>W+20||o.y>H+20)continue;const a=dogFade(o.x,o.y)*al*clamp((vis-o.z)/VFADE,0,1)*(.72+.28*Math.sin(t*(2+3*q.q)+q.ph*40+n*2.1))*(n?.8:1);if(a<.05)continue;const sz=clamp((q.k?.17:.17)*(.55+.9*q.q)*o.F/o.z,(q.k?4:4.5)*px,(q.k?15:18)*px)*(n?.62+.3*wolke(q.i,n+47,q.k):1);c.globalAlpha=Math.min(1,a);c.globalCompositeOperation=q.k?'lighter':'source-over';const sh=z+dz<.25?sz*.6:sz;c.drawImage(q.k?SPR[1]:RAFTV,o.x-sz/2,o.y-sh/2,sz,sh)}}
  c.globalCompositeOperation='source-over';
  c.globalAlpha=1;c.restore();
@@ -1651,7 +1652,7 @@ fig('start','Erster Start der App: noch kein Trail, Knopf Beispiel-Trail laden',
 ['Hundespur ziehen','Dasselbe für die türkise Linie des Hundes. "Hundespur zeigen" muss eingeschaltet sein'],
 ['Schritt zurück','Nimmt die letzte Verschiebung zurück'],
 ['Alle Korrekturen löschen','Entfernt alle Verschiebungen']])
-+'<p id="hg"><b>Spur-Bodenhaftung</b></p><p>Die App hält die Linien von selbst am Boden: Sie zeichnet die Einblendung gerade, rechnet Geländehöhen ein und blendet Teile aus, die hinter einem Haus liegen. Sonst sähe es aus, als schwebe die Spur an der Wand. Schieflage beim Schwenken und Sprünge im Kameraweg gleicht sie selbst aus.</p><p>Die Häuser stammen aus OpenStreetMap. Fehlt dort ein Haus, bleibt die Linie sichtbar. Weil das GPS einige Meter daneben liegen kann, werden Punkte bis 4 m hinter einer Wand weiter gezeichnet. Hecken, Fahrzeuge und Bäume erkennt die App nicht. Sie kann auch nicht erkennen, ob eine Linie auf dem Weg liegt, den die Versteckperson wirklich gegangen ist.</p>'
++'<p id="hg"><b>Spur-Bodenhaftung</b></p><p>Auf den ersten Metern nach dem Start legt die App die Spur von selbst an den gefilmten Weg, weil das GPS dort oft mehrere Meter daneben liegt. Büsche, Beete oder Zäune erkennt die App nicht. </p><p>Die App hält die Linien von selbst am Boden: Sie zeichnet die Einblendung gerade, rechnet Geländehöhen ein und blendet Teile aus, die hinter einem Haus liegen. Sonst sähe es aus, als schwebe die Spur an der Wand. Schieflage beim Schwenken und Sprünge im Kameraweg gleicht sie selbst aus.</p><p>Die Häuser stammen aus OpenStreetMap. Fehlt dort ein Haus, bleibt die Linie sichtbar. Weil das GPS einige Meter daneben liegen kann, werden Punkte bis 4 m hinter einer Wand weiter gezeichnet. Hecken, Fahrzeuge und Bäume erkennt die App nicht. Sie kann auch nicht erkennen, ob eine Linie auf dem Weg liegt, den die Versteckperson wirklich gegangen ist.</p>'
 +'<p id="hw"><b>Schräglagen ausgleichen (Schalter)</b></p><p>Der Schalter steht im Kasten "Spur im Video korrigieren" und ist standardmässig aus. Er hilft bei Spurverschiebungen wegen GPS-Ungenauigkeiten und bei Schräglagen.</p><p>Angepasst wird an eine Laufspur: an den Weg, den die Person mit der Kamera gegangen ist, also meist hinter dem Hund her. Verschoben wird nur seitlich, bis 6 m Abstand ganz, bis 10 m immer weniger, darüber gar nicht. Das gilt für die VP-Spur und die Hundespur.</p><p>Auf Strasse und Gehweg behebt das Schräglagen. Auf der Wiese kann die App aber nicht unterscheiden, ob das GPS falsch liegt oder ob ihr wirklich ein paar Meter neben der VP-Spur gegangen seid, etwa weil der Hund der Witterung seitlich folgt. Dann rückt die VP-Spur fälschlich zu eurem Weg.</p><p>Eine Schräglage von wenigen Metern sieht man auf der kleinen Karte nicht, im Videobild aber deutlich.</p>'
 +'<p id="ha"><b>Einblendung auf das Video ausrichten</b></p><p>Hier stellst du ein, von wo und wohin die Kamera nach Ansicht der App schaut. Davon hängt ab, wo Spuren und Teilchen im Bild liegen. Karte, GPX Dateien und Video bleiben unverändert.</p>'
 +tb(['Einstellung','Was sie verstellt','Gilt'],[
