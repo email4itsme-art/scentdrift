@@ -129,6 +129,8 @@ main{padding:calc(5px + env(safe-area-inset-top)) 7px calc(50px + env(safe-area-
 .act3{flex-wrap:nowrap;gap:4px}.act3 button{flex:1 1 auto;padding:2px 4px;font-size:12px}
 .tbar input[type=date]{padding:2px 3px;font-size:12.5px}
 .stat:not(:has(h2:not(:empty):not([hidden]),button:not([hidden]))),.stat h2:empty,.stat [hidden]{display:none}.stat h2{margin:0;line-height:1.35}
+.stat h2,#au,#es,#xs,#wi,#gdst,#gndr,#vcut{color:#39ff14}
+#es,#xs,#wi,#gdst,#gndr{font-size:16px;font-weight:600}
 </style>
 </head>
 <body>
@@ -138,7 +140,7 @@ main{padding:calc(5px + env(safe-area-inset-top)) 7px calc(50px + env(safe-area-
 <video id="vid" playsinline muted preload="auto" style="position:fixed;left:0;top:0;width:2px;height:2px;opacity:.01;pointer-events:none"></video>
 <script>
 'use strict';
-const VERSION='2.28',APP='ScentDrift';
+const VERSION='2.29',APP='ScentDrift';
 /* ---------- Hilfen ---------- */
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
