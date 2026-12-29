@@ -125,7 +125,7 @@ main{padding:calc(5px + env(safe-area-inset-top)) 7px calc(50px + env(safe-area-
 .trail.one .th{flex:0 1 auto;max-width:30%;overflow:hidden;text-overflow:ellipsis;font-size:11.5px;color:var(--mut)}.trail.one .dots{flex:none;font-size:9px;letter-spacing:1px}
 .tlist{display:grid;gap:3px}
 @supports (-webkit-touch-callout:none){input,select,textarea,label>input,label>select,label>textarea{font-size:16px}}
-.shd{flex-wrap:nowrap;align-items:flex-start}.shd>div{flex:1}.shd>button{flex:none}
+.shd{flex-wrap:nowrap;align-items:flex-start}.shd>div{flex:1}.shd>button{flex:none;margin-top:14px}
 .act3{flex-wrap:nowrap;gap:4px}.act3 button{flex:1 1 auto;padding:2px 4px;font-size:12px}
 .tbar input[type=date]{padding:2px 3px;font-size:12.5px}
 .stat:not(:has(h2:not(:empty):not([hidden]),button:not([hidden]))),.stat h2:empty,.stat [hidden]{display:none}.stat h2{margin:0;line-height:1.35}
@@ -144,7 +144,7 @@ main{padding:calc(5px + env(safe-area-inset-top)) 7px calc(50px + env(safe-area-
 <video id="vid" playsinline muted preload="auto" style="position:fixed;left:0;top:0;width:2px;height:2px;opacity:.01;pointer-events:none"></video>
 <script>
 'use strict';
-const VERSION='2.55',APP='ScentDrift';
+const VERSION='2.56',APP='ScentDrift';
 /* ---------- Hilfen ---------- */
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -862,6 +862,7 @@ VIEWS.edit=()=>{
  <div class="box stack"><h2>Ort und Zeit</h2><p class="note" id="au" role="status" hidden></p><div class="grid">
  <label class="full">Ort<input id="place" value="${esc(T.place)}" placeholder="z. B. Herisau oder 9100" autocomplete="off"></label>
  <label class="full">Spur gelegt am<input type="datetime-local" step="1" id="start" value="${toLocal(T.start)}"></label>
+ <label class="full" id="dsL">Start Suchhund<input type="datetime-local" step="1" id="dogstart"></label>
  <label id="agL">Spuralter beim Hundestart (min)<input type="number" id="age" min="0" max="40320" step="any" inputmode="decimal" value="${+(T.age??10).toFixed(1)}"></label>
  <label>Umgebung<select id="terrain">${o(Object.entries(TERR).map(([k,v])=>[k,v[0]]),T.terrain)}</select></label></div>
  <div class="row"><button type="button" class="pri" id="wx">Wetter holen</button><span class="sm" id="wi" role="status"></span></div><div class="row" id="pl"></div>
@@ -881,15 +882,18 @@ VIEWS.edit=()=>{
   if(T.dogTrk){const p=T.dogTrk.pts,r=real(T.dogTrk),dur=(p[p.length-1][2]-p[0][2])/6e4;dw=r?`${fDT(p[0][2])} bis ${fTime(p[p.length-1][2])} (${T.dogSrc||'aus der GPX-Datei'})`:`Start ${sv?fDT(sv+ag*6e4):'unbekannt'}, Dauer ${fDur(dur)} (${T.dogSrc||'von Hand eingegeben (Spuralter)'})`}
   E('iv').textContent=T.vp?'✓ Track gespeichert: '+c(T.vp)+'. '+vw:'Noch keine Datei geladen.';E('id').textContent=T.dogTrk?'✓ Hundetrack gespeichert: '+c(T.dogTrk)+'. '+dw:'Noch keiner. Bis dahin zeigt die App laufend die Prognose.';
   for(const[i,on,t0,t1]of[['iv',T.vp,'Track der Versteckperson (GPX)','Anderen Track wählen (ersetzt den gespeicherten)'],['id',T.dogTrk,'Track des Hundes (GPX, erst nach der Suche)','Anderen Hundetrack wählen (ersetzt den gespeicherten)']]){const p=E(i);p.style.color=on?'var(--dog)':'';p.style.fontWeight=on?'600':'';const lb=E(i==='iv'?'gv':'gd').parentNode.firstChild;if(lb&&lb.nodeType===3)lb.textContent=on?t1:t0}
-  E('agL').hidden=E('dx').hidden=!T.dogTrk};
+  E('agL').hidden=E('dsL').hidden=E('dx').hidden=!T.dogTrk;if(T.dogTrk)E('dogstart').value=toLocal(real(T.dogTrk)?T.dogTrk.pts[0][2]:sv?sv+ag*6e4:null)};
  const wi=()=>{if(!T.wx){E('wi').textContent='Noch kein Wetter';return}const x=wxAt(T.wx,fromLocal(E('start').value)||T.wx.h[0].t);E('wi').textContent=`${x.T.toFixed(1)} °C, ${WINDN[dirI(x.wd)]} ${x.ws.toFixed(0)} km/h, Böen ${x.gust.toFixed(0)}, Feuchte ${x.rh.toFixed(0)} %, Regen ${x.rain.toFixed(1)} mm/h (${T.wx.src==='auto'?'Open-Meteo':'von Hand'})`};
  const err=m=>{E('er').hidden=!m;E('er').textContent=m||'';if(m)E('er').scrollIntoView({block:'center'})};
  let autoPl=!T.place;const src=m=>{E('au').hidden=!m;E('au').textContent=m||''},real=G=>!!G&&!G.rel&&G.pts[0][2]!=null,setS=ms=>E('start').value=toLocal(ms),getS=()=>fromLocal(E('start').value),walk=()=>T.vp?(T.vp.rel?T.vp.pts.at(-1)[2]-T.vp.pts[0][2]:mkTrack(T.vp.pts,T.vp.pts[0],0,1).len/WALK*1000):0;
+ const shiftDog=ms=>{const d=ms-T.dogTrk.pts[0][2];if(!d)return;T.dogTrk.pts.forEach(p=>p[2]+=d);T.dogSrc='von Hand korrigiert'};
  const fitDog=()=>{if(!T.dogTrk)return'';if(!real(T.dogTrk)){T.dogSrc='von Hand eingegeben (Spuralter), die Datei hat keine echte Uhrzeit'}if(!real(T.dogTrk))return' Der Hundetrack hat keine echte Uhrzeit. Bitte das Spuralter eintragen.';const a=T.dogTrk.pts[0][2],q=getS();if(q&&q<a&&a-q<MAXAGE){E('age').value=+((a-q)/6e4).toFixed(1);if(!T.dogSrc)T.dogSrc='aus der GPX-Datei';return''}
   if(q&&a<=q&&!(T.est&&fDate(a)===fDate(q))){const fq=dateFromText(T.dogTrk.fn||'');
    if(fq?.time&&fq.ms>q&&fq.ms-q<MAXAGE){const d=fq.ms-a,h=Math.floor(Math.abs(d)/36e5),mi=Math.round(Math.abs(d)%36e5/6e4);T.dogTrk.pts.forEach(p=>p[2]+=d);T.dogSrc=`aus dem Dateinamen, die Zeiten der Datei lagen ${h} h ${mi} min ${d<0?'später':'früher'} und wurden verschoben`;E('age').value=+((fq.ms-q)/6e4).toFixed(1);return` Die Zeiten im Hundetrack lagen vor der Versteckperson (${fDT(a)}). Ich habe sie auf die Zeit im Dateinamen gelegt (${fDT(fq.ms)}, Verschiebung ${d<0?'-':'+'}${h} h ${mi} min). Bitte prüfen.`}
    T.dogTrk.rel=true;T.dogSrc='von Hand eingegeben (Spuralter), die Zeiten der Datei passten nicht';return` Die Zeiten im Hundetrack (${fDT(a)}) liegen vor der Versteckperson. Ich habe sie ignoriert und nur die Dauer übernommen. Bitte das Spuralter beim Hundestart eintragen.`}if(T.est||!q){T.vpSrc='geschätzt aus dem Hundetrack minus Spuralter und Gehzeit';setS(a-walk()-(+E('age').value||10)*6e4);E('age').value=+((a-getS())/6e4).toFixed(1);return` Der geschätzte Start passte nicht zum Hundetrack (${fDT(a)}). Bitte Startzeit oder Spuralter anpassen.`}err('Der Hundetrack beginnt vor der Spur oder über 4 Wochen danach. Sind die Dateien vertauscht?');return''};
- E('age').onchange=()=>{if(T.dogTrk&&!real(T.dogTrk))T.dogSrc='von Hand eingegeben (Spuralter)';if(real(T.dogTrk)&&!real(T.vp)){T.vpSrc='aus dem Hundetrack minus Spuralter (von Hand eingegeben)';setS(T.dogTrk.pts[0][2]-Math.max(0,+E('age').value||0)*6e4);T.est=false}info();getWx()};
+ E('age').onchange=()=>{if(T.dogTrk&&!real(T.dogTrk))T.dogSrc='von Hand eingegeben (Spuralter)';if(real(T.dogTrk)&&!real(T.vp)){T.vpSrc='aus dem Hundetrack minus Spuralter (von Hand eingegeben)';setS(T.dogTrk.pts[0][2]-Math.max(0,+E('age').value||0)*6e4);T.est=false}else if(real(T.dogTrk)&&getS()){shiftDog(getS()+Math.max(0,+E('age').value||0)*6e4)}info();getWx()};
+ E('dogstart').onchange=()=>{const ms=fromLocal(E('dogstart').value),q=getS();err('');if(!ms||!T.dogTrk){info();return}if(q&&ms<=q){info();return err('Der Hund kann nicht vor der Versteckperson starten.')}
+  if(real(T.dogTrk))shiftDog(ms);else T.dogSrc='von Hand eingegeben (Start Suchhund)';if(q)E('age').value=+((ms-q)/6e4).toFixed(1);src('');info();getWx()};
  const rd=(k,el)=>async()=>{const f=el.files[0];if(!f)return;err('');src('');try{if(f.size>25e6)throw Error('Die Datei ist grösser als 25 MB.');T[k]=parseGPX(await f.text());const G=T[k],m=G.meta;delete G.meta;if(k==='dogTrk'){G.fn=f.name;T.dogSrc=''}let msg='';
   if(k==='vp'){if(!E('name').value)E('name').value=m.name||cleanName(f.name);T.wx=null;T.dem=T.osm=T.st=null;T.est=false;let how;
    if(real(G)){setS(G.pts[0][2]);how='Datum und Uhrzeit';T.vpSrc='aus der GPX-Datei'}
@@ -900,14 +904,14 @@ VIEWS.edit=()=>{
    msg=how+'.'+(m.fake?' Die Zeiten im GPX sind nur Platzhalter (01.01.2000 oder älter).':'')}
   msg+=fitDog();info();src((k==='vp'?'Ort wird gesucht ... ':'')+msg);getWx();
   if(k==='vp')placeName(G.pts[0][0],G.pts[0][1],getS()).then(n=>{if(!E('au'))return;if(n&&(autoPl||!E('place').value)){E('place').value=n;autoPl=true}src((n?`Ort: ${n}. `:'Den Ortsnamen konnte ich nicht abrufen. ')+msg)})}catch(e){err(e.message)}};
- E('dr').onclick=()=>{T.dogTrk=null;T.final=null;E('gd').value='';info();src('Hundetrack entfernt. Die Prognose läuft weiter.')};
- if(S.preDog){T.dogTrk=S.preDog;S.preDog=null;setTimeout(()=>src(fitDog()))}
+ E('dr').onclick=()=>{T.dogTrk=null;T.dogSrc='';T.final=null;E('gd').value='';info();src('Hundetrack entfernt. Die Prognose läuft weiter.')};
+ if(S.preDog){T.dogTrk=S.preDog;S.preDog=null;T.dogSrc='';setTimeout(()=>{src(fitDog());info()})}
  E('gv').onchange=rd('vp',E('gv'));E('gd').onchange=rd('dogTrk',E('gd'));
  let pos=T.pos||null;
  async function getWx(){err('');const s=fromLocal(E('start').value);if(!s)return err('Bitte Datum und Uhrzeit angeben.');E('wi').textContent='Wetter wird geholt ...';
   try{let la,lo;if(T.vp){[la,lo]=T.vp.pts[0]}else{if(!pos){const q=E('place').value.trim();if(!q)throw Error('Bitte Ort angeben oder GPX laden.');const r=await findPlace(q);if(!r.length)throw Error('Ort nicht gefunden.');if(r.length>1){E('wi').textContent='Welcher Ort?';E('pl').innerHTML=r.map((p,i)=>`<button type="button" data-i="${i}">${esc([p.name,p.admin1,p.country_code].filter(Boolean).join(', '))}</button>`).join('');E('pl').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;const p=r[b.dataset.i];pos=[p.latitude,p.longitude];E('place').value=p.name;E('pl').innerHTML='';getWx()};return}pos=[r[0].latitude,r[0].longitude];E('place').value=r[0].name}[la,lo]=pos}
    T.start=s;T.age=+E('age').value||10;T.wx=await fetchWeather(la,lo,s,T.dogTrk?dogT1(T)+36e5:progEnd(T))}catch(e){err(e.message)}wi()}
- E('wx').onclick=getWx;E('place').oninput=()=>{pos=null;autoPl=false};E('start').onchange=()=>{T.est=false;T.vpSrc='von Hand eingegeben';info();if(T.dogTrk)src(fitDog());if(T.wx?.src!=='hand')getWx()};
+ E('wx').onclick=getWx;E('place').oninput=()=>{pos=null;autoPl=false};E('start').onchange=()=>{T.est=false;T.vpSrc='von Hand eingegeben';if(T.dogTrk)src(fitDog());info();if(T.wx?.src!=='hand')getWx()};
  E('mS').onclick=()=>{const n=id=>parseFloat(E(id).value);if(!isFinite(n('mT'))||!isFinite(n('mW')))return err('Bitte mindestens Temperatur und Wind eintragen.');const s=fromLocal(E('start').value)||Date.now();T.wx={src:'hand',got:Date.now(),h:[{t:s,T:n('mT'),rh:isFinite(n('mH'))?n('mH'):70,rain:n('mR')||0,ws:Math.max(0,n('mW')),wd:n('mD'),gust:n('mW')*1.5,rad:0}]};err('');wi()};
  E('dogId').onchange=e=>{E('ndl').hidden=e.target.value!=='+';const d=S.dogs.find(d=>d.id===e.target.value);if(d?.handler)E('handler').value=d.handler};
  E('ca').onclick=()=>go(old?'sim':'trails');if(old)E('de').onclick=()=>delTrail(old);
@@ -2020,7 +2024,8 @@ fig('start','Erster Start der App: noch kein Trail, Knopf Beispiel-Trail laden',
   ['Track des Hundes','Erst nach der Suche laden. Damit endet die Prognose.'],
   ['Ort','Kommt aus den Koordinaten. Ohne GPX dient er für die Wettersuche.'],
   ['Spur gelegt am','Startzeit der Versteckperson. Reihenfolge: Zeit im GPX, dann Datum mit Uhrzeit im Namen, dann Dateikopf oder Erstellzeit minus Gehzeit mit '+n(WALK*3.6)+' km/h, sonst deine Eingabe. Die App zeigt die Quelle in Cyan an. Zeiten vor 2010 gelten als Platzhalter.'],
-  ['Spuralter beim Hundestart','Erscheint mit dem Hundetrack. Höchstens 4 Wochen.'],
+  ['Start Suchhund','Erscheint mit dem Hundetrack. Datum und Uhrzeit, zu der der Hund gestartet ist. Änderst du sie, verschiebt die App den Hundetrack und rechnet das Spuralter neu.'],
+   ['Spuralter beim Hundestart','Erscheint mit dem Hundetrack. Höchstens 4 Wochen. Änderst du es bei Spuren ohne eigene Uhrzeit, rechnet die App die Zeit bei "Spur gelegt am" neu, sonst die Zeit bei "Start Suchhund".'],
   ['Umgebung','Bestimmt, wie viel Wind am Boden ankommt (siehe Wind).'],
   ['Wetter von Hand','Ein fester Wert für die ganze Zeit. Feuchte ohne Angabe 70 %, Böen 1.5 mal Wind, keine Sonnenstrahlung.'],
   ['Schwierigkeit, Untergrund, Geruchsgegenstand, Ergebnis, Namen, Bemerkungen','Nur zur Dokumentation. Sie ändern die Rechnung nicht. Den Belag nimmt die App aus OpenStreetMap.']])],
